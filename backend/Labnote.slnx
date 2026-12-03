@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Labnote.Application/Labnote.Application.csproj" />
+    <Project Path="src/Labnote.Auth.Api/Labnote.Auth.Api.csproj" />
+    <Project Path="src/Labnote.Domain/Labnote.Domain.csproj" />
+    <Project Path="src/Labnote.Infrastructure/Labnote.Infrastructure.csproj" />
+    <Project Path="src/Labnote.Tasks.Api/Labnote.Tasks.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Labnote.Application.UnitTests/Labnote.Application.UnitTests.csproj" />
+    <Project Path="tests/Labnote.Auth.Api.UnitTests/Labnote.Auth.Api.UnitTests.csproj" />
+    <Project Path="tests/Labnote.Infrastructure.UnitTests/Labnote.Infrastructure.UnitTests.csproj" />
+    <Project Path="tests/Labnote.Tasks.Api.UnitTests/Labnote.Tasks.Api.UnitTests.csproj" />
+  </Folder>
+</Solution>
