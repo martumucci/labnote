@@ -1,12 +1,15 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.OpenApi;
 
-namespace Labnote.Auth.Api.OpenApi;
+namespace Labnote.Api.Common.OpenApi;
 
 public static class OpenApiExtensions
 {
     private const string BearerScheme = JwtBearerDefaults.AuthenticationScheme;
+    private const string DocumentPath = "/openapi/v1.json";
 
     /// <summary>
     /// Registers the OpenAPI document with a JWT bearer security scheme, applied to every endpoint
@@ -26,8 +29,25 @@ public static class OpenApiExtensions
                     Type = SecuritySchemeType.Http,
                     Scheme = "bearer",
                     BearerFormat = "JWT",
-                    Description = "Access token returned by the register and login endpoints.",
+                    Description = "Access token returned by the Auth API's register and login endpoints.",
                 };
+
+                return Task.CompletedTask;
+            });
+
+            // A nullable field may be left out of a request, so it is not listed as required.
+            options.AddSchemaTransformer((schema, _, _) =>
+            {
+                if (schema.Required is { Count: > 0 } required && schema.Properties is { } properties)
+                {
+                    foreach (var (name, property) in properties)
+                    {
+                        if (property.Type is { } type && type.HasFlag(JsonSchemaType.Null))
+                        {
+                            required.Remove(name);
+                        }
+                    }
+                }
 
                 return Task.CompletedTask;
             });
@@ -48,4 +68,15 @@ public static class OpenApiExtensions
                 return Task.CompletedTask;
             });
         });
+
+    /// <summary>
+    /// Serves the OpenAPI document and Swagger UI (at <c>/swagger</c>, with an Authorize button for the token).
+    /// </summary>
+    public static WebApplication MapOpenApiWithSwaggerUi(this WebApplication app, string title)
+    {
+        app.MapOpenApi();
+        app.UseSwaggerUI(options => options.SwaggerEndpoint(DocumentPath, $"{title} v1"));
+
+        return app;
+    }
 }

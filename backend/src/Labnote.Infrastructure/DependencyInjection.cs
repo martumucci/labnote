@@ -6,6 +6,7 @@ using Labnote.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace Labnote.Infrastructure;
 
@@ -51,13 +52,35 @@ public static class DependencyInjection
             })
             .AddEntityFrameworkStores<LabnoteDbContext>();
 
+        services.AddJwtOptions(configuration);
+
+        // Only this host issues tokens, so only it needs a lifetime.
+        services.AddOptions<JwtOptions>()
+            .Validate(
+                options => options.ExpirationMinutes > 0,
+                $"{JwtOptions.SectionName}:{nameof(JwtOptions.ExpirationMinutes)} must be greater than zero.");
+
+        services.AddScoped<IIdentityManager, IdentityManager>();
+        services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Binds and validates the JWT settings. Token generation and token validation both need them,
+    /// so a host may reach this more than once; they are registered only the first time.
+    /// </summary>
+    public static IServiceCollection AddJwtOptions(this IServiceCollection services, IConfiguration configuration)
+    {
+        if (services.Any(descriptor => descriptor.ServiceType == typeof(IConfigureOptions<JwtOptions>)))
+        {
+            return services;
+        }
+
         services.AddOptions<JwtOptions>()
             .Bind(configuration.GetSection(JwtOptions.SectionName))
             .ValidateDataAnnotations()
             .ValidateOnStart();
-
-        services.AddScoped<IIdentityManager, IdentityManager>();
-        services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
 
         return services;
     }

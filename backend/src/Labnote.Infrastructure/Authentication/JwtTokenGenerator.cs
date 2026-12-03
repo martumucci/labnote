@@ -1,4 +1,3 @@
-using System.Text;
 using Labnote.Application.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -31,9 +30,7 @@ public sealed class JwtTokenGenerator(IOptions<JwtOptions> options) : IJwtTokenG
                 [JwtRegisteredClaimNames.Email] = user.Email,
                 [JwtRegisteredClaimNames.Jti] = Guid.NewGuid().ToString(),
             },
-            SigningCredentials = new SigningCredentials(
-                new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.SigningKey)),
-                SecurityAlgorithms.HmacSha256),
+            SigningCredentials = new SigningCredentials(jwt.CreateSigningKey(), JwtOptions.SigningAlgorithm),
         };
 
         return new AccessToken(Handler.CreateToken(descriptor), expiresAt);

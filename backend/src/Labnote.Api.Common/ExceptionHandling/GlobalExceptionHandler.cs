@@ -1,15 +1,18 @@
 using System.Diagnostics;
 using Labnote.Application.Common.Exceptions;
+using Labnote.Domain.Exceptions;
 using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 
-namespace Labnote.Auth.Api.ExceptionHandling;
+namespace Labnote.Api.Common.ExceptionHandling;
 
 /// <summary>
-/// Turns exceptions into ProblemDetails responses. Application exceptions carry messages written for
-/// the caller; anything else is logged in full and answered with a generic 500.
+/// Turns exceptions into ProblemDetails responses. Application and domain exceptions carry messages
+/// written for the caller; anything else is logged in full and answered with a generic 500.
 /// </summary>
-public sealed class GlobalExceptionHandler(
+internal sealed class GlobalExceptionHandler(
     IProblemDetailsService problemDetailsService,
     ILogger<GlobalExceptionHandler> logger) : IExceptionHandler
 {
@@ -26,6 +29,7 @@ public sealed class GlobalExceptionHandler(
             {
                 Status = StatusCodes.Status400BadRequest,
             },
+            DomainException => Problem(StatusCodes.Status400BadRequest, exception.Message),
             InvalidCredentialsException => Problem(StatusCodes.Status401Unauthorized, exception.Message),
             NotFoundException => Problem(StatusCodes.Status404NotFound, exception.Message),
             DuplicateUserException => Problem(StatusCodes.Status409Conflict, exception.Message),

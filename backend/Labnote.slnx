@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Labnote.Api.Common/Labnote.Api.Common.csproj" />
     <Project Path="src/Labnote.Application/Labnote.Application.csproj" />
     <Project Path="src/Labnote.Auth.Api/Labnote.Auth.Api.csproj" />
     <Project Path="src/Labnote.Domain/Labnote.Domain.csproj" />

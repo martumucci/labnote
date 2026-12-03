@@ -1,21 +1,34 @@
+using Labnote.Api.Common.Authentication;
+using Labnote.Api.Common.ExceptionHandling;
+using Labnote.Api.Common.Mvc;
+using Labnote.Api.Common.OpenApi;
+using Labnote.Application;
+using Labnote.Infrastructure;
+
+const string ApiTitle = "Labnote Tasks API";
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+builder.Services.AddResearchTaskFeature();
+builder.Services.AddResearchTaskInfrastructure(builder.Configuration);
+builder.Services.AddJwtBearerAuthentication(builder.Configuration);
 
-builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
+builder.Services.AddApiControllers();
+builder.Services.AddProblemDetailsHandling();
+builder.Services.AddOpenApiDocument(ApiTitle);
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+app.UseProblemDetailsHandling();
+
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.MapOpenApiWithSwaggerUi(ApiTitle);
 }
 
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();

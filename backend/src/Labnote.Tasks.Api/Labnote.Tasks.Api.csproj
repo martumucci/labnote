@@ -4,6 +4,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Same id as Labnote.Auth.Api: both APIs read the JWT signing key from one user-secrets store. -->
+    <UserSecretsId>938296d4-2321-4dfd-b3bf-bd0db1ae984d</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
@@ -11,6 +13,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Labnote.Api.Common\Labnote.Api.Common.csproj" />
     <ProjectReference Include="..\Labnote.Application\Labnote.Application.csproj" />
     <ProjectReference Include="..\Labnote.Infrastructure\Labnote.Infrastructure.csproj" />
   </ItemGroup>

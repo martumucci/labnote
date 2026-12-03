@@ -1,7 +1,7 @@
 using System.Net.Mime;
+using Labnote.Api.Common.Authentication;
 using Labnote.Application.Features.Authentication;
 using Labnote.Application.Features.Authentication.Dtos;
-using Labnote.Auth.Api.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -48,12 +48,7 @@ public sealed class AuthController(IAuthService authService) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]
     public async Task<ActionResult<UserResponse>> GetCurrentUser(CancellationToken cancellationToken)
     {
-        if (!User.TryGetUserId(out var userId))
-        {
-            return Unauthorized();
-        }
-
-        var response = await authService.GetCurrentUserAsync(userId, cancellationToken);
+        var response = await authService.GetCurrentUserAsync(User.GetUserId(), cancellationToken);
 
         return Ok(response);
     }

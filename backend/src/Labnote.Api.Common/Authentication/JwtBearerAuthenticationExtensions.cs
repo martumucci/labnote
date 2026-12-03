@@ -1,21 +1,30 @@
-using System.Text;
+using Labnote.Infrastructure;
 using Labnote.Infrastructure.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
-namespace Labnote.Auth.Api.Authentication;
+namespace Labnote.Api.Common.Authentication;
 
 public static class JwtBearerAuthenticationExtensions
 {
-    public static IServiceCollection AddJwtBearerAuthentication(this IServiceCollection services)
+    /// <summary>
+    /// Requires bearer tokens issued by the Auth API: issuer, audience, signature and expiry are all checked
+    /// against the "Jwt" configuration section.
+    /// </summary>
+    public static IServiceCollection AddJwtBearerAuthentication(
+        this IServiceCollection services,
+        IConfiguration configuration)
     {
+        services.AddJwtOptions(configuration);
+
         services
             .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer();
 
-        // Validation is built from the same JwtOptions the token generator signs with,
-        // so tokens are checked against exactly what issued them.
+        // Validation is built from the same JwtOptions, algorithm and key the token generator signs with.
         services
             .AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
             .Configure<IOptions<JwtOptions>>((bearer, jwtOptions) =>
@@ -32,13 +41,27 @@ public static class JwtBearerAuthenticationExtensions
                     ValidateAudience = true,
                     ValidAudience = jwt.Audience,
                     ValidateIssuerSigningKey = true,
-                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.SigningKey)),
-                    ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
+                    IssuerSigningKey = jwt.CreateSigningKey(),
+                    ValidAlgorithms = [JwtOptions.SigningAlgorithm],
                     ValidateLifetime = true,
                     RequireExpirationTime = true,
                     RequireSignedTokens = true,
                     // The default tolerance is 5 minutes, which would stretch a 60-minute token to 65.
                     ClockSkew = TimeSpan.FromSeconds(30),
+                };
+
+                bearer.Events = new JwtBearerEvents
+                {
+                    // Every endpoint acts on behalf of a user, so a token without a user id is not accepted.
+                    OnTokenValidated = context =>
+                    {
+                        if (context.Principal is null || !context.Principal.TryGetUserId(out _))
+                        {
+                            context.Fail("The token does not identify a user.");
+                        }
+
+                        return Task.CompletedTask;
+                    },
                 };
             });
 

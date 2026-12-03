@@ -1,4 +1,6 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text;
+using Microsoft.IdentityModel.Tokens;
 
 namespace Labnote.Infrastructure.Authentication;
 
@@ -9,6 +11,9 @@ namespace Labnote.Infrastructure.Authentication;
 public sealed class JwtOptions
 {
     public const string SectionName = "Jwt";
+
+    // Token generation and token validation both use this, so they cannot drift apart.
+    public const string SigningAlgorithm = SecurityAlgorithms.HmacSha256;
 
     // HMAC-SHA256 needs a key of at least 256 bits.
     public const int SigningKeyMinLength = 32;
@@ -23,6 +28,8 @@ public sealed class JwtOptions
     [MinLength(SigningKeyMinLength)]
     public string SigningKey { get; init; } = string.Empty;
 
-    [Range(1, int.MaxValue)]
+    // Only the API that issues tokens needs a lifetime; it is validated where the token generator is registered.
     public int ExpirationMinutes { get; init; }
+
+    public SymmetricSecurityKey CreateSigningKey() => new(Encoding.UTF8.GetBytes(SigningKey));
 }
