@@ -9,6 +9,11 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'tasks' },
       {
+        path: 'account',
+        title: 'Account · Labnote',
+        loadComponent: () => import('./features/account/account').then((m) => m.Account),
+      },
+      {
         path: 'tasks',
         loadChildren: () =>
           import('./features/research-tasks/research-tasks.routes').then(

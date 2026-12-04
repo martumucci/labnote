@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/core';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { Logo } from '../../shared/ui/logo';
@@ -6,11 +7,28 @@ import { AuthStore } from '../auth/auth.store';
 /** The frame around every page that requires a session. */
 @Component({
   selector: 'app-shell',
-  imports: [Logo, RouterLink, RouterOutlet],
+  imports: [Logo, NgTemplateOutlet, RouterLink, RouterOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="min-h-dvh bg-slate-50">
       <header class="border-b border-slate-200 bg-white">
+        <ng-template #accountIcon>
+          <svg
+            class="size-6"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path
+              d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"
+            />
+          </svg>
+        </ng-template>
+
         <!--
           As wide as the window. The outer two of the three columns are equally wide, so the brand
           sits in the true centre. The header is shorter on small screens to leave room for it.
@@ -28,30 +46,26 @@ import { AuthStore } from '../auth/auth.store';
             same space above, below and to the right of the icon whatever the header's height.
           -->
           <div class="flex aspect-square h-full items-center justify-center justify-self-end">
+            <!-- Small screens have no room for a menu: there the icon opens the account page. -->
+            <a
+              class="flex size-9 items-center justify-center rounded-md text-slate-600 focus-visible:outline-2 focus-visible:outline-petrol-700 md:hidden"
+              routerLink="/account"
+              aria-label="Account"
+            >
+              <ng-container [ngTemplateOutlet]="accountIcon" />
+            </a>
+
             <!--
-              The account menu opens while the pointer is over it or the focus is inside it, so it
-              also works with the keyboard and, through the focus a tap gives the button, on touch.
+              On larger screens it opens a menu, while the pointer is over it or the focus is inside
+              it, so it also works with the keyboard.
             -->
-            <div class="group relative">
+            <div class="group relative hidden md:block">
               <button
                 class="flex size-9 items-center justify-center rounded-md text-slate-600 group-focus-within:text-petrol-700 group-hover:text-petrol-700 focus-visible:outline-2 focus-visible:outline-petrol-700"
                 type="button"
                 aria-label="Account"
               >
-                <svg
-                  class="size-6"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.5"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"
-                  />
-                </svg>
+                <ng-container [ngTemplateOutlet]="accountIcon" />
               </button>
 
               <!--
@@ -87,7 +101,7 @@ import { AuthStore } from '../auth/auth.store';
         </div>
       </header>
 
-      <main class="mx-auto max-w-5xl px-4 py-6">
+      <main class="px-4 py-6 sm:px-6 lg:px-10">
         <router-outlet />
       </main>
     </div>

@@ -6,9 +6,7 @@
           <h2 class="font-medium break-words text-slate-900">{{ task.title }}</h2>
 
           @if (task.description) {
-            <p class="mt-1 text-sm break-words whitespace-pre-line text-slate-600">
-              {{ task.description }}
-            </p>
+            <app-expandable-text class="mt-1" [text]="task.description" />
           }
 
           <p class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">

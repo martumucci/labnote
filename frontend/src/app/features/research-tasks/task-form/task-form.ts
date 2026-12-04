@@ -48,6 +48,9 @@ export class TaskForm {
   readonly updated = output<ResearchTaskUpdate>();
   readonly cancelled = output<void>();
 
+  protected readonly titleMaxLength = TITLE_MAX_LENGTH;
+  protected readonly descriptionMaxLength = DESCRIPTION_MAX_LENGTH;
+
   protected readonly statuses = RESEARCH_TASK_STATUSES;
   protected readonly statusLabels = RESEARCH_TASK_STATUS_LABELS;
   protected readonly categories = RESEARCH_TASK_CATEGORIES;

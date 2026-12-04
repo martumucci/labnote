@@ -33,14 +33,6 @@ function validationMessage(
     return 'This field is required.';
   }
 
-  if (errors['email']) {
-    return 'Enter a valid email address.';
-  }
-
-  if (errors['minlength']) {
-    return `Use at least ${errors['minlength'].requiredLength} characters.`;
-  }
-
   if (errors['maxlength']) {
     return `Use at most ${errors['maxlength'].requiredLength} characters.`;
   }

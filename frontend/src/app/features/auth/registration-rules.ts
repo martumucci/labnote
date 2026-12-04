@@ -2,8 +2,8 @@
 // the backend (RegisterRequestValidator, PasswordPolicy and AuthConstraints).
 
 export const EMAIL_MAX_LENGTH = 256;
-export const PASSWORD_MIN_LENGTH = 8;
-export const PASSWORD_MAX_LENGTH = 128;
+const PASSWORD_MIN_LENGTH = 8;
+const PASSWORD_MAX_LENGTH = 128;
 
 // One run of the characters allowed before the @. It includes +, so plus addressing works.
 const LOCAL_ATOM = "[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+";

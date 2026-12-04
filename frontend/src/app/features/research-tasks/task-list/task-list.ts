@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ExpandableText } from '../../../shared/ui/expandable-text';
 import {
   RESEARCH_TASK_CATEGORY_LABELS,
   RESEARCH_TASK_STATUS_LABELS,
@@ -9,7 +10,7 @@ import {
 
 @Component({
   selector: 'app-task-list',
-  imports: [DatePipe],
+  imports: [DatePipe, ExpandableText],
   templateUrl: './task-list.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -7,6 +7,14 @@
   --color-petrol-900: #143447;
 }
 
+/* Tailwind leaves buttons with the default arrow. A hand says they can be clicked. */
+@layer base {
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
 /* Form and button styles shared by every page, kept in one place until the visual design is done. */
 @layer components {
   .form-label {
@@ -22,11 +30,28 @@
   }
 
   .btn-primary {
-    @apply rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 disabled:cursor-not-allowed disabled:opacity-60;
+    @apply rounded-md bg-petrol-700 px-4 py-2 text-sm font-medium text-white hover:bg-petrol-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-petrol-700 disabled:cursor-not-allowed disabled:opacity-60;
   }
 
   .btn-secondary {
     @apply rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  /*
+   * A label shown under an icon-only control while it is hovered or focused with the keyboard.
+   * The control takes `has-tooltip` and holds a `tooltip` element with the text.
+   */
+  .has-tooltip {
+    @apply relative;
+  }
+
+  .has-tooltip > .tooltip {
+    @apply pointer-events-none invisible absolute top-full left-1/2 z-10 mt-2 -translate-x-1/2 rounded bg-slate-900 px-2 py-1 text-xs font-medium whitespace-nowrap text-white opacity-0 transition-opacity;
+  }
+
+  .has-tooltip:hover > .tooltip,
+  .has-tooltip:focus-visible > .tooltip {
+    @apply visible opacity-100;
   }
 
   .btn-danger {

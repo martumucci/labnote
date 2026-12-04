@@ -95,6 +95,7 @@ export const ResearchTasksStore = signalStore(
       ) as Record<ResearchTaskStatus, ResearchTask[]>;
 
       for (const task of tasks()) {
+        // A status this version does not know has no column to go in.
         groups[task.status]?.push(task);
       }
 

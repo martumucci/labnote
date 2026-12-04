@@ -17,6 +17,7 @@
       autocomplete="off"
       formControlName="title"
       aria-describedby="task-title-error"
+      [attr.maxlength]="titleMaxLength"
       [attr.aria-invalid]="titleError !== null"
     />
     @if (titleError) {
@@ -33,9 +34,14 @@
       id="task-description"
       rows="4"
       formControlName="description"
-      aria-describedby="task-description-error"
+      aria-describedby="task-description-count task-description-error"
+      [attr.maxlength]="descriptionMaxLength"
       [attr.aria-invalid]="descriptionError !== null"
     ></textarea>
+    <!-- The field itself stops at the limit, pasted text included, so this only ever counts up to it. -->
+    <p class="mt-1 text-right text-xs text-slate-500" id="task-description-count">
+      {{ form.controls.description.value.length }} / {{ descriptionMaxLength }}
+    </p>
     @if (descriptionError) {
       <p class="form-error" id="task-description-error">{{ descriptionError }}</p>
     }

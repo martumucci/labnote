@@ -1,0 +1,90 @@
+# Labnote
+
+A research task manager: sign up, sign in, and keep your research tasks in a list or on a Kanban board.
+
+- **Backend**: .NET 10, two ASP.NET Core APIs (authentication and tasks) over a shared PostgreSQL database, with ASP.NET Core Identity, EF Core and FluentValidation.
+- **Frontend**: Angular 22 with NgRx SignalStore, Tailwind CSS 4 and the Angular CDK for drag and drop.
+
+## Repository layout
+
+```
+backend/
+  src/
+    Labnote.Domain            entities and their rules
+    Labnote.Application       use cases, DTOs, validators
+    Labnote.Infrastructure    EF Core, Identity, JWT
+    Labnote.Api.Common        what both APIs share: authentication, CSRF, errors, OpenAPI
+    Labnote.Auth.Api          /api/auth   (register, login, logout, current user)
+    Labnote.Tasks.Api         /api/tasks  (CRUD on the signed-in user's tasks)
+  tests/                      unit tests, one project per source project
+frontend/                     the Angular application (see frontend/README.md)
+compose.yaml                  PostgreSQL for development
+```
+
+## Running it locally
+
+You need the .NET 10 SDK, Node.js 22.22 or later, and Docker.
+
+1. **Database**
+
+   ```bash
+   docker compose up -d
+   ```
+
+2. **Signing key.** Both APIs read the JWT signing key from user secrets. They share one secrets store, so set it once (any value of at least 32 characters):
+
+   ```bash
+   cd backend/src/Labnote.Auth.Api
+   dotnet user-secrets set "Jwt:SigningKey" "<at least 32 characters>"
+   ```
+
+3. **Schema**
+
+   ```bash
+   cd backend
+   dotnet tool restore
+   dotnet ef database update --project src/Labnote.Infrastructure --startup-project src/Labnote.Auth.Api
+   ```
+
+4. **APIs**, each in its own terminal:
+
+   ```bash
+   dotnet run --project backend/src/Labnote.Auth.Api     # http://localhost:5165
+   dotnet run --project backend/src/Labnote.Tasks.Api    # http://localhost:5035
+   ```
+
+   In development each serves Swagger UI at `/swagger`.
+
+5. **Frontend**
+
+   ```bash
+   cd frontend
+   npm install
+   npm start                                             # http://localhost:4200
+   ```
+
+   The development server proxies `/api/auth` and `/api/tasks` to the two APIs, so the browser only ever talks to one origin.
+
+## Tests
+
+```bash
+dotnet test backend/Labnote.slnx
+cd frontend && npm test
+```
+
+## How it works
+
+- **Session.** Logging in sets an `HttpOnly`, `Secure`, `SameSite=Strict` cookie that holds the access token. Scripts never see the token, and every tab of the browser shares the session. On startup the frontend asks the API who is signed in.
+- **CSRF.** The APIs refuse any request that changes state unless it carries the header `X-Labnote-Request: 1`, which only the application's own pages can add.
+- **Errors.** Both APIs answer every failure as RFC 9457 problem details; validation failures list their messages per field, and the frontend shows them under the matching inputs.
+- **Validation.** The backend is the authority. The frontend applies the same rules first, so most mistakes are reported while typing.
+- **Task state.** Tasks live only in memory, in a store that exists for as long as the tasks page does. PostgreSQL is the source of truth; nothing about tasks or the session's token is kept in browser storage.
+- **Board.** Dragging a card to another column changes its status at once and saves it in the background. If the API refuses, the card goes back.
+- **Several tabs.** After a confirmed change, a tab writes a per-user mark to `localStorage`. The user's other tabs see it and fetch the list again: at once if they are visible, otherwise when they are next shown.
+
+## Known limitations
+
+- The registration rules exist twice, in the backend and in the frontend, and have to be changed together.
+- The order of the cards within a board column is the order of the list; it cannot be rearranged, because tasks have no position of their own.
+- Dragging needs a pointer. With the keyboard, a task's status is changed through its edit form.
+- The frontend has no unit tests beyond a smoke test of the root component.
