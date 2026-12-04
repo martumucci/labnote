@@ -1,0 +1,46 @@
+<ul class="space-y-3">
+  @for (task of tasks(); track task.id) {
+    <li class="rounded-lg border border-slate-200 bg-white p-4">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div class="min-w-0">
+          <h2 class="font-medium break-words text-slate-900">{{ task.title }}</h2>
+
+          @if (task.description) {
+            <p class="mt-1 text-sm break-words whitespace-pre-line text-slate-600">
+              {{ task.description }}
+            </p>
+          }
+
+          <p class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+            <span class="rounded-full px-2 py-0.5 font-medium" [class]="statusClasses[task.status]">
+              {{ statusLabels[task.status] }}
+            </span>
+            <span>{{ categoryLabels[task.category] }}</span>
+            @if (task.dueDate) {
+              <span>Due {{ task.dueDate | date: 'mediumDate' }}</span>
+            }
+          </p>
+        </div>
+
+        <div class="flex shrink-0 gap-2">
+          <button
+            class="btn-secondary"
+            type="button"
+            [attr.aria-label]="`Edit ${task.title}`"
+            (click)="edit.emit(task)"
+          >
+            Edit
+          </button>
+          <button
+            class="btn-secondary text-red-700"
+            type="button"
+            [attr.aria-label]="`Delete ${task.title}`"
+            (click)="remove.emit(task)"
+          >
+            Delete
+          </button>
+        </div>
+      </div>
+    </li>
+  }
+</ul>

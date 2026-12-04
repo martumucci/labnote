@@ -1,0 +1,71 @@
+<div class="flex items-center justify-between gap-4">
+  <h1 class="text-xl font-semibold text-slate-900">Research tasks</h1>
+
+  <!-- Adding to a list that has not loaded would show the new task as if it were the only one. -->
+  <button
+    class="btn-primary"
+    type="button"
+    [disabled]="store.loading() || store.loadError() !== null"
+    (click)="store.startCreate()"
+  >
+    New task
+  </button>
+</div>
+
+<div class="mt-6">
+  @if (store.loading()) {
+    <p class="text-sm text-slate-600" role="status">Loading tasks…</p>
+  } @else if (store.loadError(); as error) {
+    <div class="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+      <p>{{ error.message }}</p>
+      <button class="mt-2 font-medium underline" type="button" (click)="store.load()">
+        Try again
+      </button>
+    </div>
+  } @else if (store.tasks().length === 0) {
+    <div class="rounded-lg border border-dashed border-slate-300 bg-white px-4 py-10 text-center">
+      <p class="text-sm text-slate-600">You have no research tasks yet.</p>
+      <button
+        class="mt-3 text-sm font-medium text-slate-900 underline"
+        type="button"
+        (click)="store.startCreate()"
+      >
+        Create your first task
+      </button>
+    </div>
+  } @else {
+    <app-task-list
+      [tasks]="store.tasks()"
+      (edit)="store.startEdit($event)"
+      (remove)="store.askToDelete($event)"
+    />
+  }
+</div>
+
+@if (store.dialog(); as dialog) {
+  @if (dialog.kind === 'delete') {
+    <app-confirm-dialog
+      title="Delete task"
+      confirmLabel="Delete"
+      [message]="`Delete “${dialog.task.title}”? This cannot be undone.`"
+      [pending]="store.mutating()"
+      [error]="store.mutationError()?.message ?? null"
+      (confirmed)="store.remove(dialog.task.id)"
+      (cancelled)="store.closeDialog()"
+    />
+  } @else {
+    <app-modal
+      [title]="dialog.kind === 'edit' ? 'Edit task' : 'New task'"
+      (dismissed)="store.closeDialog()"
+    >
+      <app-task-form
+        [task]="dialog.kind === 'edit' ? dialog.task : null"
+        [saving]="store.mutating()"
+        [error]="store.mutationError()"
+        (created)="store.create($event)"
+        (updated)="store.update($event)"
+        (cancelled)="store.closeDialog()"
+      />
+    </app-modal>
+  }
+}

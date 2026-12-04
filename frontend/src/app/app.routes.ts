@@ -7,10 +7,13 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () => import('./core/layout/shell').then((m) => m.Shell),
     children: [
+      { path: '', pathMatch: 'full', redirectTo: 'tasks' },
       {
-        path: '',
-        pathMatch: 'full',
-        loadComponent: () => import('./features/home/home').then((m) => m.Home),
+        path: 'tasks',
+        loadChildren: () =>
+          import('./features/research-tasks/research-tasks.routes').then(
+            (m) => m.researchTasksRoutes,
+          ),
       },
     ],
   },

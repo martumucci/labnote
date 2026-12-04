@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 
-/* Form styles shared by every page, kept in one place until the visual design is done. */
+/* Form and button styles shared by every page, kept in one place until the visual design is done. */
 @layer components {
   .form-label {
     @apply block text-sm font-medium text-slate-700;
@@ -16,5 +16,13 @@
 
   .btn-primary {
     @apply rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .btn-secondary {
+    @apply rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .btn-danger {
+    @apply rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:opacity-60;
   }
 }

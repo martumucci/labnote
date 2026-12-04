@@ -1,0 +1,81 @@
+<form class="space-y-4" novalidate [formGroup]="form" (ngSubmit)="submit()">
+  @if (error(); as error) {
+    <p class="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+      {{ error.message }}
+    </p>
+  }
+
+  @let titleError = errorFor('title');
+  @let descriptionError = errorFor('description');
+
+  <div>
+    <label class="form-label" for="task-title">Title</label>
+    <input
+      class="form-input"
+      id="task-title"
+      type="text"
+      autocomplete="off"
+      formControlName="title"
+      aria-describedby="task-title-error"
+      [attr.aria-invalid]="titleError !== null"
+    />
+    @if (titleError) {
+      <p class="form-error" id="task-title-error">{{ titleError }}</p>
+    }
+  </div>
+
+  <div>
+    <label class="form-label" for="task-description">
+      Description <span class="font-normal text-slate-500">(optional)</span>
+    </label>
+    <textarea
+      class="form-input"
+      id="task-description"
+      rows="4"
+      formControlName="description"
+      aria-describedby="task-description-error"
+      [attr.aria-invalid]="descriptionError !== null"
+    ></textarea>
+    @if (descriptionError) {
+      <p class="form-error" id="task-description-error">{{ descriptionError }}</p>
+    }
+  </div>
+
+  <div class="grid gap-4 sm:grid-cols-2">
+    <div>
+      <label class="form-label" for="task-category">Category</label>
+      <select class="form-input" id="task-category" formControlName="category">
+        @for (category of categories; track category) {
+          <option [value]="category">{{ categoryLabels[category] }}</option>
+        }
+      </select>
+    </div>
+
+    <div>
+      <label class="form-label" for="task-due-date">
+        Due date <span class="font-normal text-slate-500">(optional)</span>
+      </label>
+      <input class="form-input" id="task-due-date" type="date" formControlName="dueDate" />
+    </div>
+
+    @if (task()) {
+      <div>
+        <label class="form-label" for="task-status">Status</label>
+        <select class="form-input" id="task-status" formControlName="status">
+          @for (status of statuses; track status) {
+            <option [value]="status">{{ statusLabels[status] }}</option>
+          }
+        </select>
+      </div>
+    }
+  </div>
+
+  <div class="flex justify-end gap-3 pt-2">
+    <button class="btn-secondary" type="button" [disabled]="saving()" (click)="cancelled.emit()">
+      Cancel
+    </button>
+    <button class="btn-primary" type="submit" [disabled]="saving()">
+      {{ saving() ? 'Saving…' : task() ? 'Save changes' : 'Create task' }}
+    </button>
+  </div>
+</form>
