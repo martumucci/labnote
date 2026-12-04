@@ -1,3 +1,4 @@
+using Labnote.Application.Features.Authentication;
 using Labnote.Application.Features.Authentication.Dtos;
 using Labnote.Infrastructure.Authentication;
 using Labnote.Infrastructure.UnitTests.Support;
@@ -108,17 +109,23 @@ public class IdentityManagerTests
     [Fact]
     public async Task CreateUserAsync_StoreRejectsUser_ReturnsMessagesGroupedByRequestField()
     {
+        // Password errors carry the codes of the PasswordPolicy requirements; any other error is about the email.
+        var passwordErrors = PasswordPolicy.Requirements
+            .Select(requirement => new IdentityError { Code = requirement.Code, Description = requirement.Message });
         GivenCreateResult(IdentityResult.Failed(
-            new IdentityError { Code = nameof(IdentityErrorDescriber.PasswordTooShort), Description = "Too short." },
-            new IdentityError { Code = nameof(IdentityErrorDescriber.PasswordRequiresUniqueChars), Description = "Too uniform." },
-            new IdentityError { Code = nameof(IdentityErrorDescriber.InvalidEmail), Description = "Not an email." }));
+        [
+            .. passwordErrors,
+            new IdentityError { Code = nameof(IdentityErrorDescriber.InvalidEmail), Description = "Not an email." },
+        ]));
 
         var result = await _identityManager.CreateUserAsync(Email, Password);
 
         Assert.False(result.Succeeded);
         Assert.False(result.IsDuplicateEmail);
         Assert.Equal(2, result.Errors.Count);
-        Assert.Equal(["Too short.", "Too uniform."], result.Errors[nameof(RegisterRequest.Password)]);
+        Assert.Equal(
+            PasswordPolicy.Requirements.Select(requirement => requirement.Message),
+            result.Errors[nameof(RegisterRequest.Password)]);
         Assert.Equal(["Not an email."], result.Errors[nameof(RegisterRequest.Email)]);
     }
 

@@ -11,7 +11,9 @@ namespace Labnote.Application.UnitTests.Features.Authentication;
 public class AuthServiceTests
 {
     private const string Email = "ada@example.com";
-    private const string Password = "correct horse battery";
+
+    // Meets every PasswordPolicy requirement: length, uppercase, lowercase, digit and special character.
+    private const string Password = "Correct-Horse-7";
 
     private static readonly UserAccount User = new(Guid.NewGuid(), Email);
     private static readonly AccessToken Token = new("signed.jwt.token", new DateTimeOffset(2027, 1, 1, 12, 0, 0, TimeSpan.Zero));
@@ -31,8 +33,26 @@ public class AuthServiceTests
             new LoginRequestValidator());
     }
 
-    private static string EmailOfLength(int length) =>
-        new string('a', length - "@example.com".Length) + "@example.com";
+    /// <summary>
+    /// A well-formed email of exactly <paramref name="length"/> characters: a 64-character name, two
+    /// 63-character domain labels, a last label sized to fit, and ".com".
+    /// </summary>
+    private static string EmailOfLength(int length)
+    {
+        var name = new string('a', 64);
+        var label = new string('b', 63);
+        var lastLabel = new string('c', length - $"{name}@{label}.{label}..com".Length);
+
+        return $"{name}@{label}.{label}.{lastLabel}.com";
+    }
+
+    /// <summary>
+    /// A password of exactly <paramref name="length"/> characters that meets every character requirement.
+    /// </summary>
+    private static string PasswordOfLength(int length) => "Aa1!".PadRight(length, 'p');
+
+    private static string MessageOf(string requirementCode) =>
+        PasswordPolicy.Requirements.Single(requirement => requirement.Code == requirementCode).Message;
 
     private void GivenRegistrationResult(CreateUserResult result) =>
         _identityManager
@@ -45,13 +65,27 @@ public class AuthServiceTests
         GivenRegistrationResult(CreateUserResult.Success(User));
 
         // The email is trimmed before it is stored; the password is kept exactly as typed.
-        var response = await _service.RegisterAsync(new RegisterRequest($"  {Email} ", " padded password "));
+        var response = await _service.RegisterAsync(new RegisterRequest($"  {Email} ", " Padded-Passw0rd "));
 
         Assert.Equal(Token.Value, response.AccessToken);
         Assert.Equal(Token.ExpiresAt, response.ExpiresAt);
         Assert.Equal(new UserResponse(User.Id, Email), response.User);
         _identityManager.Verify(
-            manager => manager.CreateUserAsync(Email, " padded password ", It.IsAny<CancellationToken>()),
+            manager => manager.CreateUserAsync(Email, " Padded-Passw0rd ", It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Theory]
+    [InlineData("ada.lovelace+labnote@mail.example.co.uk")]
+    [InlineData("o'brien_99@sub-domain.example.org")]
+    public async Task RegisterAsync_WellFormedEmail_IsAccepted(string email)
+    {
+        GivenRegistrationResult(CreateUserResult.Success(User));
+
+        await _service.RegisterAsync(new RegisterRequest(email, Password));
+
+        _identityManager.Verify(
+            manager => manager.CreateUserAsync(email, Password, It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
@@ -68,6 +102,36 @@ public class AuthServiceTests
             Times.Once);
     }
 
+    public static TheoryData<string?, string> InvalidEmails => new()
+    {
+        { null, RegisterRequestValidator.EmailRequiredMessage },
+        { "   ", RegisterRequestValidator.EmailRequiredMessage },
+        { EmailOfLength(AuthConstraints.EmailMaxLength + 1), RegisterRequestValidator.EmailTooLongMessage },
+        { "not-an-email", RegisterRequestValidator.EmailInvalidMessage },
+        { "ada@@example.com", RegisterRequestValidator.EmailInvalidMessage },
+        { "ada lovelace@example.com", RegisterRequestValidator.EmailInvalidMessage },
+        { "ada..lovelace@example.com", RegisterRequestValidator.EmailInvalidMessage },
+        { $"{new string('a', 65)}@example.com", RegisterRequestValidator.EmailInvalidMessage },
+        { "ada@example", RegisterRequestValidator.EmailInvalidMessage },
+        { "ada@example.c", RegisterRequestValidator.EmailInvalidMessage },
+        { "ada@-example.com", RegisterRequestValidator.EmailInvalidMessage },
+    };
+
+    [Theory]
+    [MemberData(nameof(InvalidEmails))]
+    public async Task RegisterAsync_InvalidEmail_ThrowsValidationExceptionWithItsFirstFailureOnly(
+        string? email,
+        string expectedMessage)
+    {
+        var exception = await Assert.ThrowsAsync<RequestValidationException>(
+            () => _service.RegisterAsync(new RegisterRequest(email!, Password)));
+
+        var (field, messages) = Assert.Single(exception.Errors);
+        Assert.Equal(nameof(RegisterRequest.Email), field);
+        Assert.Equal([expectedMessage], messages);
+        _identityManager.VerifyNoOtherCalls();
+    }
+
     [Theory]
     [InlineData(AuthConstraints.PasswordMinLength)]
     [InlineData(AuthConstraints.PasswordMaxLength)]
@@ -75,38 +139,73 @@ public class AuthServiceTests
     {
         GivenRegistrationResult(CreateUserResult.Success(User));
 
-        var response = await _service.RegisterAsync(new RegisterRequest(Email, new string('p', passwordLength)));
+        var response = await _service.RegisterAsync(new RegisterRequest(Email, PasswordOfLength(passwordLength)));
 
         Assert.Equal(Token.Value, response.AccessToken);
     }
 
-    public static TheoryData<string?, string?, string> InvalidRegistrations => new()
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public async Task RegisterAsync_MissingPassword_ThrowsValidationExceptionSayingOnlyThatItIsRequired(string? password)
     {
-        { null, Password, nameof(RegisterRequest.Email) },
-        { "   ", Password, nameof(RegisterRequest.Email) },
-        { "not-an-email", Password, nameof(RegisterRequest.Email) },
-        { EmailOfLength(AuthConstraints.EmailMaxLength + 1), Password, nameof(RegisterRequest.Email) },
-        { Email, null, nameof(RegisterRequest.Password) },
-        { Email, "", nameof(RegisterRequest.Password) },
-        { Email, new string('p', AuthConstraints.PasswordMinLength - 1), nameof(RegisterRequest.Password) },
-        { Email, new string('p', AuthConstraints.PasswordMaxLength + 1), nameof(RegisterRequest.Password) },
+        var exception = await Assert.ThrowsAsync<RequestValidationException>(
+            () => _service.RegisterAsync(new RegisterRequest(Email, password!)));
+
+        var (field, messages) = Assert.Single(exception.Errors);
+        Assert.Equal(nameof(RegisterRequest.Password), field);
+        Assert.Equal([RegisterRequestValidator.PasswordRequiredMessage], messages);
+        _identityManager.VerifyNoOtherCalls();
+    }
+
+    public static TheoryData<string, string> PasswordsMissingOneRequirement => new()
+    {
+        { PasswordOfLength(AuthConstraints.PasswordMinLength - 1), "PasswordTooShort" },
+        { PasswordOfLength(AuthConstraints.PasswordMaxLength + 1), "PasswordTooLong" },
+        { "correct-horse-7", "PasswordRequiresUpper" },
+        { "CORRECT-HORSE-7", "PasswordRequiresLower" },
+        { "Correct-Horse-x", "PasswordRequiresDigit" },
+        { "CorrectHorse77", "PasswordRequiresPunctuation" },
+
+        // Neither a space nor a non-ASCII symbol counts as the special character.
+        { "Correct Horse 7", "PasswordRequiresPunctuation" },
+        { "CorrectHorse7€", "PasswordRequiresPunctuation" },
     };
 
     [Theory]
-    [MemberData(nameof(InvalidRegistrations))]
-    public async Task RegisterAsync_InvalidRequest_ThrowsValidationExceptionForFieldAndDoesNotCreateUser(
-        string? email,
-        string? password,
-        string invalidField)
+    [MemberData(nameof(PasswordsMissingOneRequirement))]
+    public async Task RegisterAsync_PasswordMissingOneRequirement_ThrowsValidationExceptionNamingThatRequirement(
+        string password,
+        string requirementCode)
     {
         var exception = await Assert.ThrowsAsync<RequestValidationException>(
-            () => _service.RegisterAsync(new RegisterRequest(email!, password!)));
+            () => _service.RegisterAsync(new RegisterRequest(Email, password)));
 
-        // Only the first failure per field is reported.
         var (field, messages) = Assert.Single(exception.Errors);
-        Assert.Equal(invalidField, field);
-        Assert.Single(messages);
+        Assert.Equal(nameof(RegisterRequest.Password), field);
+        Assert.Equal([MessageOf(requirementCode)], messages);
         _identityManager.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task RegisterAsync_WhitespaceOnlyPassword_IsNotMissingButToldEveryRequirementItLacks()
+    {
+        // Whitespace is a legitimate password character: eight spaces are long enough, yet lack all four character kinds.
+        var password = new string(' ', AuthConstraints.PasswordMinLength);
+
+        var exception = await Assert.ThrowsAsync<RequestValidationException>(
+            () => _service.RegisterAsync(new RegisterRequest(Email, password)));
+
+        string[] expected =
+        [
+            MessageOf("PasswordRequiresUpper"),
+            MessageOf("PasswordRequiresLower"),
+            MessageOf("PasswordRequiresDigit"),
+            MessageOf("PasswordRequiresPunctuation"),
+        ];
+        var (field, messages) = Assert.Single(exception.Errors);
+        Assert.Equal(nameof(RegisterRequest.Password), field);
+        Assert.Equal(expected, messages);
     }
 
     [Fact]
@@ -125,7 +224,7 @@ public class AuthServiceTests
     {
         var storeErrors = new Dictionary<string, string[]>
         {
-            [nameof(RegisterRequest.Password)] = ["Passwords must use at least 1 different characters."],
+            [nameof(RegisterRequest.Email)] = ["Email 'ada@example.com' is invalid."],
         };
         GivenRegistrationResult(CreateUserResult.Rejected(storeErrors));
 
