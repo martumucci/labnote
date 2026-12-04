@@ -1,5 +1,12 @@
 @import 'tailwindcss';
 
+@theme {
+  /* The brand blue: a muted petrol, pulled a little towards blue. */
+  --color-petrol-300: #9dbfd3;
+  --color-petrol-700: #1f4e6b;
+  --color-petrol-900: #143447;
+}
+
 /* Form and button styles shared by every page, kept in one place until the visual design is done. */
 @layer components {
   .form-label {

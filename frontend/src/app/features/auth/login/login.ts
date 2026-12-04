@@ -1,19 +1,22 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthStore } from '../../../core/auth/auth.store';
 import { fieldError } from '../../../shared/forms/field-error';
+import { PasswordToggle } from '../../../shared/ui/password-toggle';
 import { toInternalUrl } from '../return-url';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [PasswordToggle, ReactiveFormsModule, RouterLink],
   templateUrl: './login.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Login {
   /** The page the auth guard turned the visitor away from, bound from the query string. */
   readonly returnUrl = input('/', { transform: toInternalUrl });
+
+  protected readonly passwordVisible = signal(false);
 
   protected readonly store = inject(AuthStore);
   private readonly router = inject(Router);

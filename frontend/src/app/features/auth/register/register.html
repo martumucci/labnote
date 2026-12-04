@@ -1,66 +1,120 @@
-<main class="flex min-h-dvh items-center justify-center bg-slate-50 px-4 py-10">
-  <section class="w-full max-w-sm rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
-    <h1 class="text-xl font-semibold text-slate-900">Create your Labnote account</h1>
+<h1 class="text-2xl font-semibold text-slate-900">Create your Labnote account</h1>
 
-    @if (store.error(); as error) {
-      <p class="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
-        {{ error.message }}
-      </p>
+@if (store.error(); as error) {
+  <p class="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+    {{ error.message }}
+  </p>
+}
+
+<form class="mt-8 space-y-5" novalidate [formGroup]="form" (ngSubmit)="submit()">
+  @let emailMessage = emailError();
+  @let passwordMessages = passwordErrors();
+  @let password = form.controls.password;
+  @let confirmPasswordMessage = confirmPasswordError();
+
+  <div>
+    <label class="form-label" for="email">Email</label>
+    <input
+      class="form-input"
+      id="email"
+      type="email"
+      autocomplete="email"
+      formControlName="email"
+      aria-describedby="email-error"
+      [attr.aria-invalid]="emailMessage !== null"
+    />
+    @if (emailMessage) {
+      <p class="form-error" id="email-error">{{ emailMessage }}</p>
+    }
+  </div>
+
+  <div>
+    <label class="form-label" for="password">Password</label>
+    <div class="relative">
+      <input
+        class="form-input pr-11"
+        id="password"
+        autocomplete="new-password"
+        formControlName="password"
+        aria-describedby="password-error password-rules"
+        [type]="passwordVisible() ? 'text' : 'password'"
+        [attr.aria-invalid]="password.touched && password.invalid"
+      />
+      <app-password-toggle
+        class="absolute top-1 right-0 bottom-0 flex items-center pr-2"
+        [(visible)]="passwordVisible"
+      />
+    </div>
+
+    @if (passwordMessages.length > 0) {
+      <div id="password-error">
+        @for (message of passwordMessages; track message) {
+          <p class="form-error">{{ message }}</p>
+        }
+      </div>
     }
 
-    <form class="mt-6 space-y-4" novalidate [formGroup]="form" (ngSubmit)="submit()">
-      @let emailError = errorFor('email');
-      @let passwordError = errorFor('password');
-
-      <div>
-        <label class="form-label" for="email">Email</label>
-        <input
-          class="form-input"
-          id="email"
-          type="email"
-          autocomplete="email"
-          formControlName="email"
-          aria-describedby="email-error"
-          [attr.aria-invalid]="emailError !== null"
-        />
-        @if (emailError) {
-          <p class="form-error" id="email-error">{{ emailError }}</p>
+    <!-- Each requirement turns green as it is met, and red if the field is left without it. -->
+    <div class="mt-2 text-sm text-slate-500" id="password-rules">
+      <p>Password must:</p>
+      <ul class="mt-1 space-y-0.5">
+        @for (item of passwordChecklist(); track item.code) {
+          <li
+            class="flex gap-2"
+            [class]="item.met ? 'text-green-700' : password.touched ? 'text-red-600' : ''"
+          >
+            <span class="w-3 shrink-0 text-center" aria-hidden="true">{{
+              item.met ? '✓' : '•'
+            }}</span>
+            <span>
+              {{ item.rule }}
+              <span class="sr-only">{{ item.met ? '(met)' : '(not met)' }}</span>
+            </span>
+          </li>
         }
-      </div>
+      </ul>
+    </div>
+  </div>
 
-      <div>
-        <label class="form-label" for="password">Password</label>
-        <input
-          class="form-input"
-          id="password"
-          type="password"
-          autocomplete="new-password"
-          formControlName="password"
-          aria-describedby="password-hint password-error"
-          [attr.aria-invalid]="passwordError !== null"
-        />
-        <p class="mt-1 text-sm text-slate-500" id="password-hint">
-          At least {{ passwordMinLength }} characters.
-        </p>
-        @if (passwordError) {
-          <p class="form-error" id="password-error">{{ passwordError }}</p>
-        }
-      </div>
+  <div>
+    <label class="form-label" for="confirm-password">Confirm password</label>
+    <div class="relative">
+      <!-- Both fields follow the same eye, so what is shown can be compared. -->
+      <input
+        class="form-input pr-11"
+        id="confirm-password"
+        autocomplete="new-password"
+        formControlName="confirmPassword"
+        aria-describedby="confirm-password-error"
+        [type]="passwordVisible() ? 'text' : 'password'"
+        [attr.aria-invalid]="confirmPasswordMessage !== null"
+      />
+      <app-password-toggle
+        class="absolute top-1 right-0 bottom-0 flex items-center pr-2"
+        [(visible)]="passwordVisible"
+      />
+    </div>
+    @if (confirmPasswordMessage) {
+      <p class="form-error" id="confirm-password-error">{{ confirmPasswordMessage }}</p>
+    }
+  </div>
 
-      <button class="btn-primary w-full" type="submit" [disabled]="store.pending()">
-        {{ store.pending() ? 'Creating account…' : 'Create account' }}
-      </button>
-    </form>
+  <button
+    class="btn-primary w-full bg-petrol-700 hover:bg-petrol-900 focus-visible:outline-petrol-700"
+    type="submit"
+    [disabled]="store.pending()"
+  >
+    {{ store.pending() ? 'Creating account…' : 'Create account' }}
+  </button>
+</form>
 
-    <p class="mt-6 text-sm text-slate-600">
-      Already have an account?
-      <a
-        class="font-medium text-slate-900 underline"
-        routerLink="/login"
-        queryParamsHandling="preserve"
-      >
-        Sign in
-      </a>
-    </p>
-  </section>
-</main>
+<p class="mt-8 text-sm text-slate-600">
+  Already have an account?
+  <a
+    class="font-medium text-slate-900 underline"
+    routerLink="/login"
+    queryParamsHandling="preserve"
+  >
+    Sign in
+  </a>
+</p>

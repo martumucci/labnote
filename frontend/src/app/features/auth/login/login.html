@@ -1,69 +1,75 @@
-<main class="flex min-h-dvh items-center justify-center bg-slate-50 px-4 py-10">
-  <section class="w-full max-w-sm rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
-    <h1 class="text-xl font-semibold text-slate-900">Sign in to Labnote</h1>
+<h1 class="text-2xl font-semibold text-slate-900">Sign in to Labnote</h1>
 
-    @if (store.sessionExpired()) {
-      <p class="mt-4 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800" role="status">
-        Your session has expired. Please sign in again.
-      </p>
+@if (store.sessionExpired()) {
+  <p class="mt-4 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800" role="status">
+    Your session has expired. Please sign in again.
+  </p>
+}
+
+@if (store.error(); as error) {
+  <p class="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+    {{ error.message }}
+  </p>
+}
+
+<form class="mt-8 space-y-5" novalidate [formGroup]="form" (ngSubmit)="submit()">
+  @let emailError = errorFor('email');
+  @let passwordError = errorFor('password');
+
+  <div>
+    <label class="form-label" for="email">Email</label>
+    <input
+      class="form-input"
+      id="email"
+      type="email"
+      autocomplete="email"
+      formControlName="email"
+      aria-describedby="email-error"
+      [attr.aria-invalid]="emailError !== null"
+    />
+    @if (emailError) {
+      <p class="form-error" id="email-error">{{ emailError }}</p>
     }
+  </div>
 
-    @if (store.error(); as error) {
-      <p class="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
-        {{ error.message }}
-      </p>
+  <div>
+    <label class="form-label" for="password">Password</label>
+    <div class="relative">
+      <input
+        class="form-input pr-11"
+        id="password"
+        autocomplete="current-password"
+        formControlName="password"
+        aria-describedby="password-error"
+        [type]="passwordVisible() ? 'text' : 'password'"
+        [attr.aria-invalid]="passwordError !== null"
+      />
+      <app-password-toggle
+        class="absolute top-1 right-0 bottom-0 flex items-center pr-2"
+        [(visible)]="passwordVisible"
+      />
+    </div>
+    @if (passwordError) {
+      <p class="form-error" id="password-error">{{ passwordError }}</p>
     }
+  </div>
 
-    <form class="mt-6 space-y-4" novalidate [formGroup]="form" (ngSubmit)="submit()">
-      @let emailError = errorFor('email');
-      @let passwordError = errorFor('password');
+  <button
+    class="btn-primary w-full bg-petrol-700 hover:bg-petrol-900 focus-visible:outline-petrol-700"
+    type="submit"
+    [disabled]="store.pending()"
+  >
+    {{ store.pending() ? 'Signing in…' : 'Sign in' }}
+  </button>
+</form>
 
-      <div>
-        <label class="form-label" for="email">Email</label>
-        <input
-          class="form-input"
-          id="email"
-          type="email"
-          autocomplete="email"
-          formControlName="email"
-          aria-describedby="email-error"
-          [attr.aria-invalid]="emailError !== null"
-        />
-        @if (emailError) {
-          <p class="form-error" id="email-error">{{ emailError }}</p>
-        }
-      </div>
-
-      <div>
-        <label class="form-label" for="password">Password</label>
-        <input
-          class="form-input"
-          id="password"
-          type="password"
-          autocomplete="current-password"
-          formControlName="password"
-          aria-describedby="password-error"
-          [attr.aria-invalid]="passwordError !== null"
-        />
-        @if (passwordError) {
-          <p class="form-error" id="password-error">{{ passwordError }}</p>
-        }
-      </div>
-
-      <button class="btn-primary w-full" type="submit" [disabled]="store.pending()">
-        {{ store.pending() ? 'Signing in…' : 'Sign in' }}
-      </button>
-    </form>
-
-    <p class="mt-6 text-sm text-slate-600">
-      New to Labnote?
-      <a
-        class="font-medium text-slate-900 underline"
-        routerLink="/register"
-        queryParamsHandling="preserve"
-      >
-        Create an account
-      </a>
-    </p>
-  </section>
-</main>
+<p class="mt-8 text-sm text-slate-600">
+  New to Labnote?
+  <a
+    class="font-medium text-slate-900 underline"
+    routerLink="/register"
+    queryParamsHandling="preserve"
+  >
+    Create an account
+  </a>
+</p>
