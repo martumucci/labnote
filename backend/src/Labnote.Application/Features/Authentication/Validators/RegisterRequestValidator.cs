@@ -8,9 +8,12 @@ namespace Labnote.Application.Features.Authentication.Validators;
 public sealed partial class RegisterRequestValidator : AbstractValidator<RegisterRequest>
 {
     public const string EmailRequiredMessage = "Email is required.";
-    public const string EmailTooLongMessage = "Email must be at most 256 characters long.";
     public const string EmailInvalidMessage = "Email must be a valid email address, such as name@example.com.";
     public const string PasswordRequiredMessage = "Password is required.";
+
+    // Not a constant like the others: a constant string cannot be built from the numeric limit.
+    public static readonly string EmailTooLongMessage =
+        $"Email must be at most {AuthConstraints.EmailMaxLength} characters long.";
 
     // One run of the characters allowed in the part before the @. It includes +, so plus addressing works.
     private const string LocalAtom = @"[A-Za-z0-9!#$%&'*+\/=?^_`\{\|\}~\-]+";
