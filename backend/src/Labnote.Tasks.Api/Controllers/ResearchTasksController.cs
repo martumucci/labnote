@@ -42,6 +42,7 @@ public sealed class ResearchTasksController(IResearchTaskService taskService) : 
     [Consumes(MediaTypeNames.Application.Json)]
     [ProducesResponseType<ResearchTaskResponse>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, MediaTypeNames.Application.ProblemJson)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, MediaTypeNames.Application.ProblemJson)]
     public async Task<ActionResult<ResearchTaskResponse>> Create(
         CreateResearchTaskRequest request,
         CancellationToken cancellationToken)
@@ -57,6 +58,7 @@ public sealed class ResearchTasksController(IResearchTaskService taskService) : 
     [ProducesResponseType<ResearchTaskResponse>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, MediaTypeNames.Application.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, MediaTypeNames.Application.ProblemJson)]
     public async Task<ActionResult<ResearchTaskResponse>> Update(
         Guid id,
         UpdateResearchTaskRequest request,
@@ -71,6 +73,7 @@ public sealed class ResearchTasksController(IResearchTaskService taskService) : 
     [HttpDelete("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, MediaTypeNames.Application.ProblemJson)]
     public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {
         await taskService.DeleteAsync(User.GetUserId(), id, cancellationToken);

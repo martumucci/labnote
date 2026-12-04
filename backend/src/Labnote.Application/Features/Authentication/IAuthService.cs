@@ -10,11 +10,11 @@ public interface IAuthService
     /// </summary>
     /// <exception cref="RequestValidationException">The request is invalid or the identity store rejected it.</exception>
     /// <exception cref="DuplicateUserException">The email address is already registered.</exception>
-    Task<AuthResponse> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken = default);
+    Task<AuthResult> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken = default);
 
     /// <exception cref="RequestValidationException">The request is invalid.</exception>
     /// <exception cref="InvalidCredentialsException">The email or password is wrong.</exception>
-    Task<AuthResponse> LoginAsync(LoginRequest request, CancellationToken cancellationToken = default);
+    Task<AuthResult> LoginAsync(LoginRequest request, CancellationToken cancellationToken = default);
 
     /// <exception cref="NotFoundException">No user exists with this id.</exception>
     Task<UserResponse> GetCurrentUserAsync(Guid userId, CancellationToken cancellationToken = default);

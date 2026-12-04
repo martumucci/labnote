@@ -1,4 +1,5 @@
 using Labnote.Api.Common.Authentication;
+using Labnote.Api.Common.Csrf;
 using Labnote.Api.Common.ExceptionHandling;
 using Labnote.Api.Common.Mvc;
 using Labnote.Api.Common.OpenApi;
@@ -28,6 +29,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseCsrfProtection();
 app.UseAuthentication();
 app.UseAuthorization();
 

@@ -12,7 +12,7 @@ public sealed class AuthService(
     IValidator<RegisterRequest> registerValidator,
     IValidator<LoginRequest> loginValidator) : IAuthService
 {
-    public async Task<AuthResponse> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken = default)
+    public async Task<AuthResult> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken = default)
     {
         await registerValidator.ValidateOrThrowAsync(request, cancellationToken);
 
@@ -28,17 +28,17 @@ public sealed class AuthService(
             throw new RequestValidationException(result.Errors);
         }
 
-        return result.User.ToAuthResponse(tokenGenerator.Generate(result.User));
+        return result.User.ToAuthResult(tokenGenerator.Generate(result.User));
     }
 
-    public async Task<AuthResponse> LoginAsync(LoginRequest request, CancellationToken cancellationToken = default)
+    public async Task<AuthResult> LoginAsync(LoginRequest request, CancellationToken cancellationToken = default)
     {
         await loginValidator.ValidateOrThrowAsync(request, cancellationToken);
 
         var user = await identityManager.ValidateCredentialsAsync(request.Email.Trim(), request.Password, cancellationToken)
             ?? throw new InvalidCredentialsException();
 
-        return user.ToAuthResponse(tokenGenerator.Generate(user));
+        return user.ToAuthResult(tokenGenerator.Generate(user));
     }
 
     public async Task<UserResponse> GetCurrentUserAsync(Guid userId, CancellationToken cancellationToken = default)

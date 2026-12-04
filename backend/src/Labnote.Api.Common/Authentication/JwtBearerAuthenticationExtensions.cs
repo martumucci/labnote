@@ -11,8 +11,8 @@ namespace Labnote.Api.Common.Authentication;
 public static class JwtBearerAuthenticationExtensions
 {
     /// <summary>
-    /// Requires bearer tokens issued by the Auth API: issuer, audience, signature and expiry are all checked
-    /// against the "Jwt" configuration section.
+    /// Authenticates requests with the access token the Auth API issued, read from the session cookie:
+    /// issuer, audience, signature and expiry are all checked against the "Jwt" configuration section.
     /// </summary>
     public static IServiceCollection AddJwtBearerAuthentication(
         this IServiceCollection services,
@@ -52,6 +52,23 @@ public static class JwtBearerAuthenticationExtensions
 
                 bearer.Events = new JwtBearerEvents
                 {
+                    // The token arrives in the session cookie and nowhere else: a request without the
+                    // cookie is anonymous, even if it carries a token in an Authorization header.
+                    OnMessageReceived = context =>
+                    {
+                        if (context.Request.Cookies.TryGetValue(SessionCookies.AccessTokenName, out var token)
+                            && !string.IsNullOrEmpty(token))
+                        {
+                            context.Token = token;
+                        }
+                        else
+                        {
+                            context.NoResult();
+                        }
+
+                        return Task.CompletedTask;
+                    },
+
                     // Every endpoint acts on behalf of a user, so a token without a user id is not accepted.
                     OnTokenValidated = context =>
                     {

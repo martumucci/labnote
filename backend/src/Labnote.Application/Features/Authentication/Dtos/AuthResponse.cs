@@ -1,3 +1,6 @@
 namespace Labnote.Application.Features.Authentication.Dtos;
 
-public sealed record AuthResponse(string AccessToken, DateTimeOffset ExpiresAt, UserResponse User);
+/// <summary>
+/// Tells the client who signed in and when the session ends. The access token is never part of it.
+/// </summary>
+public sealed record AuthResponse(DateTimeOffset ExpiresAt, UserResponse User);

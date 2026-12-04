@@ -1,28 +1,38 @@
-@Labnote.Auth.Api_HostAddress = http://localhost:5165
+# Authentication uses a cookie. Register and login set it, and the HTTP client sends it back on the
+# requests that follow. The cookie is Secure, so HTTP clients only return it over HTTPS: run the API
+# with the "https" launch profile (dotnet run --launch-profile https) and trust the development
+# certificate (dotnet dev-certs https --trust).
+#
+# Every POST, PUT, PATCH and DELETE must carry the header X-Labnote-Request: 1.
 
-### Register (returns an access token)
-# @name register
+@Labnote.Auth.Api_HostAddress = https://localhost:7280
+
+### Register (starts a session)
 POST {{Labnote.Auth.Api_HostAddress}}/api/auth/register
 Content-Type: application/json
+X-Labnote-Request: 1
 
 {
   "email": "ada@example.com",
-  "password": "correct horse battery"
+  "password": "Correct-Horse-Battery-1"
 }
 
-### Login
-# @name login
+### Login (starts a session)
 POST {{Labnote.Auth.Api_HostAddress}}/api/auth/login
 Content-Type: application/json
+X-Labnote-Request: 1
 
 {
   "email": "ada@example.com",
-  "password": "correct horse battery"
+  "password": "Correct-Horse-Battery-1"
 }
 
-### Current user (uses the token from the login request above)
+### Current user (uses the session cookie)
 GET {{Labnote.Auth.Api_HostAddress}}/api/auth/me
-Authorization: Bearer {{login.response.body.$.accessToken}}
 Accept: application/json
+
+### Logout (deletes the session cookie)
+POST {{Labnote.Auth.Api_HostAddress}}/api/auth/logout
+X-Labnote-Request: 1
 
 ###

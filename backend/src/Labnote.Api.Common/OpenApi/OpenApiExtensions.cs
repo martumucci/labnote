@@ -1,4 +1,5 @@
-using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Labnote.Api.Common.Authentication;
+using Labnote.Api.Common.Csrf;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
@@ -8,28 +9,37 @@ namespace Labnote.Api.Common.OpenApi;
 
 public static class OpenApiExtensions
 {
-    private const string BearerScheme = JwtBearerDefaults.AuthenticationScheme;
+    private const string SessionScheme = "SessionCookie";
     private const string DocumentPath = "/openapi/v1.json";
 
+    private const string CsrfHeaderNote =
+        $"Every POST, PUT, PATCH and DELETE request must carry the header `{CsrfProtection.HeaderName}: " +
+        $"{CsrfProtection.HeaderValue}`; without it the API answers 403.";
+
+    // Swagger UI is served by the API itself, so the browser sends it the session cookie; this adds the
+    // header state-changing requests need, the same way the application's pages do.
+    private const string CsrfRequestInterceptor =
+        $"(request) => {{ request.headers['{CsrfProtection.HeaderName}'] = '{CsrfProtection.HeaderValue}'; return request; }}";
+
     /// <summary>
-    /// Registers the OpenAPI document with a JWT bearer security scheme, applied to every endpoint
-    /// that requires authorization.
+    /// Registers the OpenAPI document with the session cookie as its security scheme, applied to every
+    /// endpoint that requires authorization.
     /// </summary>
     public static IServiceCollection AddOpenApiDocument(this IServiceCollection services, string title) =>
         services.AddOpenApi(options =>
         {
             options.AddDocumentTransformer((document, _, _) =>
             {
-                document.Info = new OpenApiInfo { Title = title, Version = "v1" };
+                document.Info = new OpenApiInfo { Title = title, Version = "v1", Description = CsrfHeaderNote };
 
                 document.Components ??= new OpenApiComponents();
                 document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
-                document.Components.SecuritySchemes[BearerScheme] = new OpenApiSecurityScheme
+                document.Components.SecuritySchemes[SessionScheme] = new OpenApiSecurityScheme
                 {
-                    Type = SecuritySchemeType.Http,
-                    Scheme = "bearer",
-                    BearerFormat = "JWT",
-                    Description = "Access token returned by the Auth API's register and login endpoints.",
+                    Type = SecuritySchemeType.ApiKey,
+                    In = ParameterLocation.Cookie,
+                    Name = SessionCookies.AccessTokenName,
+                    Description = "Session cookie set by the Auth API's register and login endpoints.",
                 };
 
                 return Task.CompletedTask;
@@ -61,7 +71,7 @@ public static class OpenApiExtensions
                     operation.Security ??= [];
                     operation.Security.Add(new OpenApiSecurityRequirement
                     {
-                        [new OpenApiSecuritySchemeReference(BearerScheme, context.Document)] = [],
+                        [new OpenApiSecuritySchemeReference(SessionScheme, context.Document)] = [],
                     });
                 }
 
@@ -70,12 +80,17 @@ public static class OpenApiExtensions
         });
 
     /// <summary>
-    /// Serves the OpenAPI document and Swagger UI (at <c>/swagger</c>, with an Authorize button for the token).
+    /// Serves the OpenAPI document and Swagger UI (at <c>/swagger</c>). Its requests use the session of
+    /// whoever signed in through the Auth API in the same browser.
     /// </summary>
     public static WebApplication MapOpenApiWithSwaggerUi(this WebApplication app, string title)
     {
         app.MapOpenApi();
-        app.UseSwaggerUI(options => options.SwaggerEndpoint(DocumentPath, $"{title} v1"));
+        app.UseSwaggerUI(options =>
+        {
+            options.SwaggerEndpoint(DocumentPath, $"{title} v1");
+            options.UseRequestInterceptor(CsrfRequestInterceptor);
+        });
 
         return app;
     }

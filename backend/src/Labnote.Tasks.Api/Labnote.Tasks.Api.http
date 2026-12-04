@@ -1,21 +1,28 @@
-@Labnote.Tasks.Api_HostAddress = http://localhost:5035
-@Labnote.Auth.Api_HostAddress = http://localhost:5165
+# Authentication uses the cookie the Auth API sets at login. The HTTP client sends it back on the
+# requests that follow, to this API as well: cookies belong to the host, not the port. The cookie is
+# Secure, so HTTP clients only return it over HTTPS: run both APIs with the "https" launch profile
+# (dotnet run --launch-profile https) and trust the development certificate (dotnet dev-certs https --trust).
+#
+# Every POST, PUT, PATCH and DELETE must carry the header X-Labnote-Request: 1.
 
-### Log in through the Auth API to get an access token
-# @name login
+@Labnote.Tasks.Api_HostAddress = https://localhost:7250
+@Labnote.Auth.Api_HostAddress = https://localhost:7280
+
+### Log in through the Auth API (starts a session; register first with Labnote.Auth.Api.http)
 POST {{Labnote.Auth.Api_HostAddress}}/api/auth/login
 Content-Type: application/json
+X-Labnote-Request: 1
 
 {
   "email": "ada@example.com",
-  "password": "correct horse battery"
+  "password": "Correct-Horse-Battery-1"
 }
 
 ### Create a task
 # @name createTask
 POST {{Labnote.Tasks.Api_HostAddress}}/api/tasks
-Authorization: Bearer {{login.response.body.$.accessToken}}
 Content-Type: application/json
+X-Labnote-Request: 1
 
 {
   "title": "Survey prior work on protein folding",
@@ -26,18 +33,16 @@ Content-Type: application/json
 
 ### List my tasks
 GET {{Labnote.Tasks.Api_HostAddress}}/api/tasks
-Authorization: Bearer {{login.response.body.$.accessToken}}
 Accept: application/json
 
 ### Get one task
 GET {{Labnote.Tasks.Api_HostAddress}}/api/tasks/{{createTask.response.body.$.id}}
-Authorization: Bearer {{login.response.body.$.accessToken}}
 Accept: application/json
 
 ### Update a task (details and status)
 PUT {{Labnote.Tasks.Api_HostAddress}}/api/tasks/{{createTask.response.body.$.id}}
-Authorization: Bearer {{login.response.body.$.accessToken}}
 Content-Type: application/json
+X-Labnote-Request: 1
 
 {
   "title": "Survey prior work on protein folding",
@@ -49,6 +54,6 @@ Content-Type: application/json
 
 ### Delete a task
 DELETE {{Labnote.Tasks.Api_HostAddress}}/api/tasks/{{createTask.response.body.$.id}}
-Authorization: Bearer {{login.response.body.$.accessToken}}
+X-Labnote-Request: 1
 
 ###
