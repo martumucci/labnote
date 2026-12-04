@@ -3,9 +3,11 @@ using Labnote.Application.Features.Authentication;
 using Labnote.Infrastructure.Authentication;
 using Labnote.Infrastructure.Persistence;
 using Labnote.Infrastructure.Repositories;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
 namespace Labnote.Infrastructure;
@@ -42,15 +44,19 @@ public static class DependencyInjection
                 // reject addresses the email rules accept.
                 options.User.AllowedUserNameCharacters = string.Empty;
 
-                // Same policy as the registration validator: a minimum length and nothing else.
+                // These describe the password policy to anything that reads the options. The policy itself
+                // is enforced by PasswordPolicyValidator, registered below.
                 options.Password.RequiredLength = AuthConstraints.PasswordMinLength;
                 options.Password.RequiredUniqueChars = 1;
-                options.Password.RequireDigit = false;
-                options.Password.RequireLowercase = false;
-                options.Password.RequireUppercase = false;
-                options.Password.RequireNonAlphanumeric = false;
+                options.Password.RequireDigit = true;
+                options.Password.RequireLowercase = true;
+                options.Password.RequireUppercase = true;
+                options.Password.RequireNonAlphanumeric = true;
             })
             .AddEntityFrameworkStores<LabnoteDbContext>();
+
+        // Identity checks passwords against the same list of requirements as the registration validator.
+        services.Replace(ServiceDescriptor.Scoped<IPasswordValidator<ApplicationUser>, PasswordPolicyValidator>());
 
         services.AddJwtOptions(configuration);
 
