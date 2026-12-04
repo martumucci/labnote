@@ -8,6 +8,7 @@
     <Project Path="src/Labnote.Tasks.Api/Labnote.Tasks.Api.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Labnote.Api.Common.UnitTests/Labnote.Api.Common.UnitTests.csproj" />
     <Project Path="tests/Labnote.Application.UnitTests/Labnote.Application.UnitTests.csproj" />
     <Project Path="tests/Labnote.Auth.Api.UnitTests/Labnote.Auth.Api.UnitTests.csproj" />
     <Project Path="tests/Labnote.Domain.UnitTests/Labnote.Domain.UnitTests.csproj" />
