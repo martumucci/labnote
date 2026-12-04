@@ -7,22 +7,16 @@ import {
 } from '@angular/core';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { routes } from './app.routes';
-import { authTokenInterceptor, unauthorizedInterceptor } from './core/auth/auth.interceptors';
+import { csrfInterceptor, unauthorizedInterceptor } from './core/auth/auth.interceptors';
 import { AuthStore } from './core/auth/auth.store';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes, withComponentInputBinding()),
-    // Order matters: unauthorizedInterceptor inspects the token authTokenInterceptor attached.
-    provideHttpClient(withInterceptors([authTokenInterceptor, unauthorizedInterceptor])),
-    // A session restored from sessionStorage holds only the token: ask the API whose it is.
-    provideAppInitializer(() => {
-      const authStore = inject(AuthStore);
-
-      if (authStore.isAuthenticated()) {
-        authStore.loadCurrentUser();
-      }
-    }),
+    provideHttpClient(withInterceptors([csrfInterceptor, unauthorizedInterceptor])),
+    // The session is a cookie scripts cannot read: ask the API whether there is one before the
+    // first page is chosen.
+    provideAppInitializer(() => inject(AuthStore).restore()),
   ],
 };

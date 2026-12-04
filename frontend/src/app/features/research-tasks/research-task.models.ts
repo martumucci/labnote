@@ -50,6 +50,12 @@ export interface ResearchTaskUpdate {
   request: UpdateResearchTaskRequest;
 }
 
+/** A task dropped on another status. */
+export interface ResearchTaskMove {
+  task: ResearchTask;
+  status: ResearchTaskStatus;
+}
+
 export const RESEARCH_TASK_STATUS_LABELS: Record<ResearchTaskStatus, string> = {
   Pending: 'Pending',
   InProgress: 'In progress',

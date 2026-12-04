@@ -33,3 +33,20 @@
     @apply rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:opacity-60;
   }
 }
+
+/*
+ * Drag and drop on the task board (Angular CDK). The card being dragged is moved to the end of the
+ * page while it follows the pointer, so these cannot live in the board's own styles.
+ */
+.cdk-drag-preview {
+  @apply shadow-xl;
+}
+
+/* What stays behind in the column the card came from. */
+.cdk-drag-placeholder {
+  opacity: 0.35;
+}
+
+.cdk-drag-animating {
+  transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
+}

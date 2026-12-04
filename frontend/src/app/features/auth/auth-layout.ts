@@ -35,7 +35,7 @@ import { RouterOutlet } from '@angular/router';
 
     /* A grid of dots in the current text colour, rising from the bottom-left corner. */
     .dots {
-      background-image: radial-gradient(circle, currentColor 1.5px, transparent 2px);
+      background-image: radial-gradient(circle, currentColor 0.09375rem, transparent 0.125rem);
       background-size: 1.5rem 1.5rem;
       mask-image: radial-gradient(ellipse 90% 85% at 0% 100%, black 15%, transparent 72%);
     }

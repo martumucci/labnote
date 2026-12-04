@@ -3,47 +3,41 @@ import { inject } from '@angular/core';
 import { tap } from 'rxjs';
 import { AuthStore } from './auth.store';
 
-// Login and registration are how a token is obtained, so they never carry one.
-const ANONYMOUS_URLS = ['/api/auth/login', '/api/auth/register'];
+const isApiUrl = (url: string): boolean => url.startsWith('/api/');
 
-const bearer = (accessToken: string): string => `Bearer ${accessToken}`;
-
-/** Sends the access token with requests to the Labnote APIs that need it, and with nothing else. */
-export const authTokenInterceptor: HttpInterceptorFn = (request, next) => {
-  const accessToken = inject(AuthStore).accessToken();
-
-  if (
-    accessToken === null ||
-    !request.url.startsWith('/api/') ||
-    ANONYMOUS_URLS.includes(request.url)
-  ) {
-    return next(request);
-  }
-
-  return next(request.clone({ setHeaders: { Authorization: bearer(accessToken) } }));
-};
+// These answer for themselves: a 401 from login is a wrong password, not a lost session.
+const SESSIONLESS_URLS = ['/api/auth/login', '/api/auth/register', '/api/auth/logout'];
 
 /**
- * Ends the session when an API rejects its token.
+ * Marks requests to the Labnote APIs as coming from this application. The browser attaches the
+ * session cookie to a request whoever caused it, but only the application's own pages can add this
+ * header, and the APIs refuse to change anything without it.
+ */
+export const csrfInterceptor: HttpInterceptorFn = (request, next) =>
+  next(
+    isApiUrl(request.url) ? request.clone({ setHeaders: { 'X-Labnote-Request': '1' } }) : request,
+  );
+
+/**
+ * Ends the session when an API no longer accepts it.
  *
- * Must be listed after `authTokenInterceptor`, because it reads the header that interceptor adds:
- * a 401 only counts when the request carried the token of the session that is current when the
- * answer arrives. A failed login, or a late answer to a request from an earlier session, leaves
- * the session alone. Only API requests carry the token, so other 401s never match either.
+ * A 401 only counts for the session the request went out with. If the user has signed out or in
+ * again by the time the answer arrives, it is about a session that is already over.
  */
 export const unauthorizedInterceptor: HttpInterceptorFn = (request, next) => {
   const authStore = inject(AuthStore);
+  const user = authStore.user();
 
   return next(request).pipe(
     tap({
       error: (error: unknown) => {
-        const accessToken = authStore.accessToken();
-
         if (
           error instanceof HttpErrorResponse &&
           error.status === HttpStatusCode.Unauthorized &&
-          accessToken !== null &&
-          request.headers.get('Authorization') === bearer(accessToken)
+          isApiUrl(request.url) &&
+          !SESSIONLESS_URLS.includes(request.url) &&
+          user !== null &&
+          authStore.user() === user
         ) {
           authStore.expireSession();
         }
