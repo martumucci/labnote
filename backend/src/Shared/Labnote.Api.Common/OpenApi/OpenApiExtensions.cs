@@ -11,7 +11,10 @@ namespace Labnote.Api.Common.OpenApi;
 public static class OpenApiExtensions
 {
     private const string SessionScheme = "SessionCookie";
-    private const string DocumentPath = "/openapi/v1.json";
+    // The document is served under Swagger UI's own path and the UI refers to it relatively, so both
+    // keep working when a reverse proxy serves them under a prefix of its own.
+    private const string DocumentRoute = "/swagger/{documentName}/openapi.json";
+    private const string DocumentUrl = "v1/openapi.json";
     private const string TooManyRequests = "429";
 
     private const string CsrfHeaderNote =
@@ -100,10 +103,10 @@ public static class OpenApiExtensions
     /// </summary>
     public static WebApplication MapOpenApiWithSwaggerUi(this WebApplication app, string title)
     {
-        app.MapOpenApi();
+        app.MapOpenApi(DocumentRoute);
         app.UseSwaggerUI(options =>
         {
-            options.SwaggerEndpoint(DocumentPath, $"{title} v1");
+            options.SwaggerEndpoint(DocumentUrl, $"{title} v1");
             options.UseRequestInterceptor(CsrfRequestInterceptor);
         });
 

@@ -1,14 +1,17 @@
-# The whole application: database, both APIs, and Nginx serving the frontend over HTTPS.
-# Only Nginx is published; everything else is reachable from inside the Docker network alone.
+# The whole application: database, both APIs, Nginx serving the frontend over HTTPS, and a database UI.
+# Only Nginx and the database UI are published, both on localhost; the database and the APIs are
+# reachable from inside the Docker network alone.
 # The settings and secrets come from .env (see .env.example).
 name: labnote-app
 
 x-api-environment: &api-environment
-  ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=labnote;Username=labnote;Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+  ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=labnote;Username=labnote;Password=${POSTGRES_PASSWORD:-labnote}
   Jwt__SigningKey: ${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in .env}
   # Each API brings its own schema up to date as it starts, then seeds its demo data if asked to.
   Database__MigrateOnStartup: "true"
   DemoData__Enabled: ${DEMO_DATA_ENABLED:-false}
+  # Swagger UI, which Nginx serves at /swagger/auth/ and /swagger/tasks/.
+  OpenApi__Enabled: "true"
   # The only address whose X-Forwarded-For and X-Forwarded-Proto headers are believed: Nginx's, fixed below.
   ReverseProxy__KnownProxies__0: 172.31.250.10
 
@@ -25,7 +28,7 @@ services:
     environment:
       POSTGRES_DB: labnote
       POSTGRES_USER: labnote
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-labnote}
     volumes:
       - db_data:/var/lib/postgresql/data
     healthcheck:
@@ -89,11 +92,27 @@ services:
         # Fixed, so the APIs can name the one proxy they trust.
         ipv4_address: 172.31.250.10
 
+  # Adminer, to look at the database from a browser. Sign in with the database user and its password.
+  adminer:
+    image: adminer:5
+    environment:
+      ADMINER_DEFAULT_SERVER: db
+    ports:
+      - "127.0.0.1:${DB_UI_PORT:-8081}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - internal
+
 networks:
   internal:
     ipam:
       config:
         - subnet: 172.31.250.0/24
+          # Addresses Docker hands out itself come from the upper half, clear of Nginx's fixed one.
+          ip_range: 172.31.250.128/25
 
 volumes:
   db_data:

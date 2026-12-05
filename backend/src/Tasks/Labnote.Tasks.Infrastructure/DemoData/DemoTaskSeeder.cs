@@ -14,12 +14,12 @@ namespace Labnote.Tasks.Infrastructure.DemoData;
 public static class DemoTaskSeeder
 {
     // The demo users are created by the Auth API with these same ids: they must match DemoUserSeeder there.
-    private static readonly Guid AdaId = new("6f1d2c3a-8b47-4e59-9a10-5c2e7d8f0a01");
-    private static readonly Guid GraceId = new("6f1d2c3a-8b47-4e59-9a10-5c2e7d8f0a02");
+    private static readonly Guid AdminDemoUserId = new("6f1d2c3a-8b47-4e59-9a10-5c2e7d8f0a01");
+    private static readonly Guid UserDemoUserId = new("6f1d2c3a-8b47-4e59-9a10-5c2e7d8f0a02");
 
     // A study of how sleep restriction affects working memory. Due dates are counted in days from the day
     // the seed runs, so some tasks are always overdue and some always upcoming.
-    private static readonly DemoTask[] AdaTasks =
+    private static readonly DemoTask[] AdminDemoTasks =
     [
         new("Review literature on sleep restriction and working memory",
             "Cover experimental studies from 2010 onwards. Note sample sizes, restriction protocols and the tasks used.",
@@ -69,7 +69,7 @@ public static class DemoTaskSeeder
     ];
 
     // A field comparison of low-cost air quality sensors against a reference station.
-    private static readonly DemoTask[] GraceTasks =
+    private static readonly DemoTask[] UserDemoTasks =
     [
         new("Survey validation studies of low-cost PM2.5 sensors",
             "Focus on field studies that report humidity effects. Keep the summary table in the shared folder.",
@@ -96,8 +96,8 @@ public static class DemoTaskSeeder
         var dbContext = scope.ServiceProvider.GetRequiredService<TasksDbContext>();
         var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(DemoTaskSeeder));
 
-        await SeedAsync(dbContext, logger, AdaId, AdaTasks, cancellationToken);
-        await SeedAsync(dbContext, logger, GraceId, GraceTasks, cancellationToken);
+        await SeedAsync(dbContext, logger, AdminDemoUserId, AdminDemoTasks, cancellationToken);
+        await SeedAsync(dbContext, logger, UserDemoUserId, UserDemoTasks, cancellationToken);
     }
 
     private static async Task SeedAsync(

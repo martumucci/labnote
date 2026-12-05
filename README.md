@@ -29,55 +29,67 @@ frontend/                           the Angular application (see frontend/README
 compose.yaml                        the whole application in containers
 compose.dev.yaml                    PostgreSQL only, for development
 .env.example                        the settings compose.yaml reads from .env
+init.sh                             creates .env and starts the whole application
 ```
 
 ## Running it with Docker
 
-The whole application, with demo data, in four containers. You only need Docker.
+The whole application, with demo data, in five containers. You only need Docker.
 
-1. **Settings.** Copy the example file and fill in its two secrets, each with a random value of letters and digits (for example the output of `openssl rand -hex 32`):
+```bash
+./init.sh
+```
 
-   ```bash
-   cp .env.example .env
-   ```
+The script creates `.env` from `.env.example`, generates the JWT signing key in it, then builds and starts everything and waits until it is healthy. The first run takes a few minutes.
 
-   | Variable            | What it is                                                                      |
-   | ------------------- | ------------------------------------------------------------------------------- |
-   | `POSTGRES_PASSWORD` | Password of the database user. Fixed once the database volume has been created.  |
-   | `JWT_SIGNING_KEY`   | Key the session tokens are signed with. At least 32 characters.                  |
-   | `DEMO_DATA_ENABLED` | `true` creates the [demo users and tasks](#demo-data) on startup.                |
-   | `HTTPS_PORT`        | Port the application is served on. `8443` unless changed.                        |
+When it finishes, it lists what is running, how to connect to the database and the demo users:
 
-   `.env` is ignored by git.
+| What               | Where                                                       |
+| ------------------ | ----------------------------------------------------------- |
+| Application        | https://localhost:8443                                      |
+| Auth API, Swagger  | https://localhost:8443/swagger/auth/                        |
+| Tasks API, Swagger | https://localhost:8443/swagger/tasks/                       |
+| Database UI        | http://127.0.0.1:8081/?pgsql=db&username=labnote&db=labnote |
 
-2. **Start**
+Sign in to the application with one of the [demo users](#demo-data), or register. The certificate is self-signed, created the first time the application starts, so the browser asks you to accept it once.
 
-   ```bash
-   docker compose up --build
-   ```
+Swagger shares the application's session: sign in to the application first, and the requests Swagger sends are made as that user.
 
-3. Open **https://localhost:8443** and sign in with one of the [demo users](#demo-data), or register.
+The database UI is [Adminer](https://www.adminer.org). The link above opens its sign-in form with everything but the password filled in: system `PostgreSQL`, server `db`, username `labnote`, database `labnote`. The password is `labnote`, unless `POSTGRES_PASSWORD` was changed in `.env`. If you open Adminer without the link, choose `PostgreSQL` as the system yourself; it starts on MySQL.
 
-   The certificate is self-signed, created the first time the application starts, so the browser asks you to accept it once.
+Running `./init.sh` again is safe: it never replaces a value that is already in `.env`, and the data stays in its volume. The signing key is only ever written to `.env`, which git ignores; the script does not print it.
+
+These are the settings in `.env`:
+
+| Variable            | What it is                                                                        |
+| ------------------- | --------------------------------------------------------------------------------- |
+| `POSTGRES_PASSWORD` | Password of the database user: `labnote`. Fixed once the volume has been created. |
+| `JWT_SIGNING_KEY`   | Key the session tokens are signed with. At least 32 characters.                   |
+| `DEMO_DATA_ENABLED` | `true` creates the [demo users and tasks](#demo-data) on startup.                 |
+| `HTTPS_PORT`        | Port the application is served on. `8443` unless changed.                         |
+| `DB_UI_PORT`        | Port the database UI is served on. `8081` unless changed.                         |
+
+**Without the script**, for example on Windows without WSL or Git Bash: copy `.env.example` to `.env`, give `JWT_SIGNING_KEY` a random value of at least 32 letters and digits, and run `docker compose up --build`.
 
 What starts, in this order:
 
-| Service | What it does                                                                                                  |
-| ------- | ------------------------------------------------------------------------------------------------------------- |
-| `db`    | PostgreSQL, with its data in a volume.                                                                        |
-| `auth`  | The Auth API. Applies its migrations and creates the demo users, then reports healthy.                        |
-| `tasks` | The Tasks API. Waits for `auth`, then applies its migrations and creates the demo tasks.                      |
-| `web`   | Nginx. Serves the compiled frontend over HTTPS and passes `/api/auth` and `/api/tasks` on to the two APIs.    |
+| Service   | What it does                                                                                               |
+| --------- | ---------------------------------------------------------------------------------------------------------- |
+| `db`      | PostgreSQL, with its data in a volume.                                                                     |
+| `auth`    | The Auth API. Applies its migrations and creates the demo users, then reports healthy.                     |
+| `tasks`   | The Tasks API. Waits for `auth`, then applies its migrations and creates the demo tasks.                   |
+| `web`     | Nginx. Serves the compiled frontend over HTTPS and passes `/api/auth` and `/api/tasks` on to the two APIs. |
+| `adminer` | The database UI.                                                                                           |
 
-Only `web` is published, and only on `localhost`. The database and both APIs are reachable from inside the Docker network alone.
+Only `web` and `adminer` are published, and only on `localhost`. The database and both APIs are reachable from inside the Docker network alone; the APIs' documentation is served through Nginx. That is also why the database can have a plain, known password here: nothing outside this machine can reach it.
 
 ```bash
+docker compose logs -f     # follow what the containers log
 docker compose down        # stop and remove the containers; the data stays
 docker compose down -v     # also delete the database and the certificate
 ```
 
 This setup is separate from the development one below: it has its own database volume and never touches the development database.
-
 
 ## Running it locally
 
@@ -132,10 +144,12 @@ For development: the database in a container, the APIs and the frontend on your 
 
 For development, the APIs can create two demo users with a set of research tasks each: tasks in every status and category, some overdue, some without a due date.
 
-| Email                    | Password           | Tasks |
-| ------------------------ | ------------------ | ----- |
-| `ada.demo@example.com`   | `Ada-Demo-2026!`   | 15    |
-| `grace.demo@example.com` | `Grace-Demo-2026!` | 5     |
+| Email                    | Password    | Tasks |
+| ------------------------ | ----------- | ----- |
+| `admin.demo@example.com` | `Admin123!` | 15    |
+| `user.demo@example.com`  | `User123!`  | 5     |
+
+The two are ordinary users: the application has no roles, so "admin" is only a name.
 
 With Docker, they are created on startup when `DEMO_DATA_ENABLED=true` in `.env`, which is what `.env.example` sets.
 

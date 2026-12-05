@@ -32,7 +32,8 @@ var app = builder.Build();
 app.UseReverseProxySupport();
 app.UseProblemDetailsHandling();
 
-if (app.Environment.IsDevelopment())
+// The API's documentation: always there during development, elsewhere only when configuration asks for it.
+if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("OpenApi:Enabled"))
 {
     app.MapOpenApiWithSwaggerUi(ApiTitle);
 }

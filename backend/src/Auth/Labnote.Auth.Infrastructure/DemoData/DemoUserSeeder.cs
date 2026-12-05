@@ -16,8 +16,8 @@ public static class DemoUserSeeder
     // they must match DemoTaskSeeder there.
     private static readonly DemoUser[] Users =
     [
-        new(new Guid("6f1d2c3a-8b47-4e59-9a10-5c2e7d8f0a01"), "ada.demo@example.com", "Ada-Demo-2026!"),
-        new(new Guid("6f1d2c3a-8b47-4e59-9a10-5c2e7d8f0a02"), "grace.demo@example.com", "Grace-Demo-2026!"),
+        new(new Guid("6f1d2c3a-8b47-4e59-9a10-5c2e7d8f0a01"), "admin.demo@example.com", "Admin123!"),
+        new(new Guid("6f1d2c3a-8b47-4e59-9a10-5c2e7d8f0a02"), "user.demo@example.com", "User123!"),
     ];
 
     public static async Task SeedDemoUsersAsync(
