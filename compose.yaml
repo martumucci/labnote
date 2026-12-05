@@ -1,20 +1,100 @@
+# The whole application: database, both APIs, and Nginx serving the frontend over HTTPS.
+# Only Nginx is published; everything else is reachable from inside the Docker network alone.
+# The settings and secrets come from .env (see .env.example).
+name: labnote-app
+
+x-api-environment: &api-environment
+  ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=labnote;Username=labnote;Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+  Jwt__SigningKey: ${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in .env}
+  # Each API brings its own schema up to date as it starts, then seeds its demo data if asked to.
+  Database__MigrateOnStartup: "true"
+  DemoData__Enabled: ${DEMO_DATA_ENABLED:-false}
+  # The only address whose X-Forwarded-For and X-Forwarded-Proto headers are believed: Nginx's, fixed below.
+  ReverseProxy__KnownProxies__0: 172.31.250.10
+
+x-api-healthcheck: &api-healthcheck
+  test: ["CMD", "curl", "--fail", "--silent", "--output", "/dev/null", "http://localhost:8080/health"]
+  interval: 5s
+  timeout: 3s
+  retries: 10
+  start_period: 20s
+
 services:
-  postgres:
+  db:
     image: postgres:17
-    container_name: labnote-postgres
     environment:
       POSTGRES_DB: labnote
       POSTGRES_USER: labnote
-      POSTGRES_PASSWORD: labnote_dev_password
-    ports:
-      - "127.0.0.1:5432:5432"
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - db_data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U labnote -d labnote"]
       interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
+    restart: unless-stopped
+    networks:
+      - internal
+
+  # Starts first of the two APIs: it creates the users table and the demo users the Tasks API relies on.
+  auth:
+    build:
+      context: ./backend
+      dockerfile: src/Auth/Labnote.Auth.Api/Dockerfile
+    environment: *api-environment
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck: *api-healthcheck
+    restart: unless-stopped
+    networks:
+      - internal
+
+  # Waits until the Auth API is healthy, which it only is once its migrations and seeding are done.
+  tasks:
+    build:
+      context: ./backend
+      dockerfile: src/Tasks/Labnote.Tasks.Api/Dockerfile
+    environment: *api-environment
+    depends_on:
+      db:
+        condition: service_healthy
+      auth:
+        condition: service_healthy
+    healthcheck: *api-healthcheck
+    restart: unless-stopped
+    networks:
+      - internal
+
+  web:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:${HTTPS_PORT:-8443}:8443"
+    volumes:
+      - web_certs:/etc/nginx/certs
+    depends_on:
+      auth:
+        condition: service_healthy
+      tasks:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "--insecure", "--output", "/dev/null", "https://localhost:8443/"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    networks:
+      internal:
+        # Fixed, so the APIs can name the one proxy they trust.
+        ipv4_address: 172.31.250.10
+
+networks:
+  internal:
+    ipam:
+      config:
+        - subnet: 172.31.250.0/24
 
 volumes:
-  postgres_data:
+  db_data:
+  web_certs:

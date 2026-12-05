@@ -26,17 +26,67 @@ backend/
       Labnote.SharedKernel          the exceptions and validation helpers both applications use
   tests/                            unit tests in the same three folders, each project named after the one it covers
 frontend/                           the Angular application (see frontend/README.md)
-compose.yaml                        PostgreSQL for development
+compose.yaml                        the whole application in containers
+compose.dev.yaml                    PostgreSQL only, for development
+.env.example                        the settings compose.yaml reads from .env
 ```
+
+## Running it with Docker
+
+The whole application, with demo data, in four containers. You only need Docker.
+
+1. **Settings.** Copy the example file and fill in its two secrets, each with a random value of letters and digits (for example the output of `openssl rand -hex 32`):
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   | Variable            | What it is                                                                      |
+   | ------------------- | ------------------------------------------------------------------------------- |
+   | `POSTGRES_PASSWORD` | Password of the database user. Fixed once the database volume has been created.  |
+   | `JWT_SIGNING_KEY`   | Key the session tokens are signed with. At least 32 characters.                  |
+   | `DEMO_DATA_ENABLED` | `true` creates the [demo users and tasks](#demo-data) on startup.                |
+   | `HTTPS_PORT`        | Port the application is served on. `8443` unless changed.                        |
+
+   `.env` is ignored by git.
+
+2. **Start**
+
+   ```bash
+   docker compose up --build
+   ```
+
+3. Open **https://localhost:8443** and sign in with one of the [demo users](#demo-data), or register.
+
+   The certificate is self-signed, created the first time the application starts, so the browser asks you to accept it once.
+
+What starts, in this order:
+
+| Service | What it does                                                                                                  |
+| ------- | ------------------------------------------------------------------------------------------------------------- |
+| `db`    | PostgreSQL, with its data in a volume.                                                                        |
+| `auth`  | The Auth API. Applies its migrations and creates the demo users, then reports healthy.                        |
+| `tasks` | The Tasks API. Waits for `auth`, then applies its migrations and creates the demo tasks.                      |
+| `web`   | Nginx. Serves the compiled frontend over HTTPS and passes `/api/auth` and `/api/tasks` on to the two APIs.    |
+
+Only `web` is published, and only on `localhost`. The database and both APIs are reachable from inside the Docker network alone.
+
+```bash
+docker compose down        # stop and remove the containers; the data stays
+docker compose down -v     # also delete the database and the certificate
+```
+
+This setup is separate from the development one below: it has its own database volume and never touches the development database.
+
 
 ## Running it locally
 
-You need the .NET 10 SDK, Node.js 22.22 or later, and Docker.
+For development: the database in a container, the APIs and the frontend on your machine. You need the .NET 10 SDK, Node.js 22.22 or later, and Docker.
 
 1. **Database**
 
    ```bash
-   docker compose up -d
+   docker compose -f compose.dev.yaml up -d
    ```
 
 2. **Signing key.** Both APIs read the JWT signing key from user secrets. They share one secrets store, so set it once (any value of at least 32 characters):
@@ -87,7 +137,9 @@ For development, the APIs can create two demo users with a set of research tasks
 | `ada.demo@example.com`   | `Ada-Demo-2026!`   | 15    |
 | `grace.demo@example.com` | `Grace-Demo-2026!` | 5     |
 
-Nothing is created unless `DemoData:Enabled` is `true`; it is `false` in both `appsettings.json` files. With the schema in place (step 3 above), turn it on for one run of each API, the Auth API first:
+With Docker, they are created on startup when `DEMO_DATA_ENABLED=true` in `.env`, which is what `.env.example` sets.
+
+Run locally, nothing is created unless `DemoData:Enabled` is `true`; it is `false` in both `appsettings.json` files. With the schema in place (step 3 of [Running it locally](#running-it-locally)), turn it on for one run of each API, the Auth API first:
 
 ```bash
 dotnet run --project backend/src/Auth/Labnote.Auth.Api -- --DemoData:Enabled=true
@@ -110,6 +162,7 @@ cd frontend && npm test
 - **Session.** Logging in sets an `HttpOnly`, `Secure`, `SameSite=Strict` cookie that holds the access token. Scripts never see the token, and every tab of the browser shares the session. On startup the frontend asks the API who is signed in.
 - **CSRF.** The APIs refuse any request that changes state unless it carries the header `X-Labnote-Request: 1`, which only the application's own pages can add.
 - **Rate limiting.** Each API caps how often its endpoints may be called within a sliding window: registering and signing in are counted per IP address, everything behind a session per user. The limits are in each API's `appsettings.json` under `RateLimiting`; a request over its limit is answered with 429 and a `Retry-After` header.
+- **Behind Nginx.** In the Docker setup the browser talks only to Nginx, over HTTPS; the APIs speak plain HTTP inside the Docker network. Nginx tells them the client's address and scheme in `X-Forwarded-For` and `X-Forwarded-Proto`, replacing whatever the client sent, and the APIs believe those headers only from the address listed under `ReverseProxy:KnownProxies`. With no address listed, as when run locally, they ignore the headers.
 - **Errors.** Both APIs answer every failure as RFC 9457 problem details; validation failures list their messages per field, and the frontend shows them under the matching inputs.
 - **Validation.** The backend is the authority. The frontend applies the same rules first, so most mistakes are reported while typing.
 - **Task state.** Tasks live only in memory, in a store that exists for as long as the tasks page does. PostgreSQL is the source of truth; nothing about tasks or the session's token is kept in browser storage.
@@ -118,7 +171,7 @@ cd frontend && npm test
 
 ## Known limitations
 
-- Rate limits are counted in memory, per API process: they start over when an API restarts and are not shared between instances. The client address is the connection's, never a forwarding header, so behind a reverse proxy every client would be counted as one.
+- Rate limits are counted in memory, per API process: they start over when an API restarts and are not shared between instances.
 - The registration rules exist twice, in the backend and in the frontend, and have to be changed together.
 - The order of the cards within a board column is the order of the list; it cannot be rearranged, because tasks have no position of their own.
 - Dragging needs a pointer. With the keyboard, a task's status is changed through its edit form.
