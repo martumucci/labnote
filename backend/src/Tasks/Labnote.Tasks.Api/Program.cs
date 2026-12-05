@@ -7,6 +7,7 @@ using Labnote.Api.Common.RateLimiting;
 using Labnote.Tasks.Api.RateLimiting;
 using Labnote.Tasks.Application;
 using Labnote.Tasks.Infrastructure;
+using Labnote.Tasks.Infrastructure.DemoData;
 
 const string ApiTitle = "Labnote Tasks API";
 
@@ -41,5 +42,12 @@ app.UseAuthorization();
 app.UseRateLimiter();
 
 app.MapControllers();
+
+// The demo tasks belong to the demo users the Auth API creates: they are for development only, so they are
+// created only when configuration asks for it.
+if (app.Configuration.GetValue<bool>("DemoData:Enabled"))
+{
+    await app.Services.SeedDemoTasksAsync();
+}
 
 app.Run();

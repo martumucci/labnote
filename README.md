@@ -66,6 +66,8 @@ You need the .NET 10 SDK, Node.js 22.22 or later, and Docker.
 
    In development each serves Swagger UI at `/swagger`.
 
+   To start with some data, see [Demo data](#demo-data).
+
 5. **Frontend**
 
    ```bash
@@ -75,6 +77,26 @@ You need the .NET 10 SDK, Node.js 22.22 or later, and Docker.
    ```
 
    The development server proxies `/api/auth` and `/api/tasks` to the two APIs, so the browser only ever talks to one origin.
+
+## Demo data
+
+For development, the APIs can create two demo users with a set of research tasks each: tasks in every status and category, some overdue, some without a due date.
+
+| Email                    | Password           | Tasks |
+| ------------------------ | ------------------ | ----- |
+| `ada.demo@example.com`   | `Ada-Demo-2026!`   | 15    |
+| `grace.demo@example.com` | `Grace-Demo-2026!` | 5     |
+
+Nothing is created unless `DemoData:Enabled` is `true`; it is `false` in both `appsettings.json` files. With the schema in place (step 3 above), turn it on for one run of each API, the Auth API first:
+
+```bash
+dotnet run --project backend/src/Auth/Labnote.Auth.Api -- --DemoData:Enabled=true
+dotnet run --project backend/src/Tasks/Labnote.Tasks.Api -- --DemoData:Enabled=true
+```
+
+The Auth API creates the users and the Tasks API their tasks, each as it starts, so wait for the Auth API to be listening before starting the Tasks API. If the Tasks API starts first, it logs a warning and seeds nothing; start it again.
+
+Running the seed again is harmless: a demo user that already exists is left as it is, and so is the task list of a demo user who has any tasks. These passwords are public, so never turn the setting on for a database that is reachable from outside.
 
 ## Tests
 

@@ -7,6 +7,7 @@ using Labnote.Api.Common.RateLimiting;
 using Labnote.Auth.Api.RateLimiting;
 using Labnote.Auth.Application;
 using Labnote.Auth.Infrastructure;
+using Labnote.Auth.Infrastructure.DemoData;
 
 const string ApiTitle = "Labnote Auth API";
 
@@ -45,5 +46,12 @@ app.UseAuthorization();
 app.UseRateLimiter();
 
 app.MapControllers();
+
+// The demo users have public passwords: they are for development only, so they are created only when
+// configuration asks for it.
+if (app.Configuration.GetValue<bool>("DemoData:Enabled"))
+{
+    await app.Services.SeedDemoUsersAsync();
+}
 
 app.Run();
