@@ -1,9 +1,11 @@
 using System.Net.Mime;
 using Labnote.Api.Common.Authentication;
+using Labnote.Auth.Api.RateLimiting;
 using Labnote.Auth.Application.Features.Authentication;
 using Labnote.Auth.Application.Features.Authentication.Dtos;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Labnote.Auth.Api.Controllers;
 
@@ -18,10 +20,12 @@ public sealed class AuthController(IAuthService authService) : ControllerBase
     [HttpPost("register")]
     [Consumes(MediaTypeNames.Application.Json)]
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.Register)]
     [ProducesResponseType<AuthResponse>(StatusCodes.Status201Created, MediaTypeNames.Application.Json)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, MediaTypeNames.Application.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, MediaTypeNames.Application.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, MediaTypeNames.Application.ProblemJson)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests, MediaTypeNames.Application.ProblemJson)]
     public async Task<ActionResult<AuthResponse>> Register(RegisterRequest request, CancellationToken cancellationToken)
     {
         var result = await authService.RegisterAsync(request, cancellationToken);
@@ -33,10 +37,12 @@ public sealed class AuthController(IAuthService authService) : ControllerBase
     [HttpPost("login")]
     [Consumes(MediaTypeNames.Application.Json)]
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.Login)]
     [ProducesResponseType<AuthResponse>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, MediaTypeNames.Application.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, MediaTypeNames.Application.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, MediaTypeNames.Application.ProblemJson)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests, MediaTypeNames.Application.ProblemJson)]
     public async Task<ActionResult<AuthResponse>> Login(LoginRequest request, CancellationToken cancellationToken)
     {
         var result = await authService.LoginAsync(request, cancellationToken);
@@ -61,9 +67,11 @@ public sealed class AuthController(IAuthService authService) : ControllerBase
     [EndpointSummary("Returns the user the session belongs to.")]
     [HttpGet("me")]
     [Authorize]
+    [EnableRateLimiting(RateLimitPolicies.CurrentUser)]
     [ProducesResponseType<UserResponse>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, MediaTypeNames.Application.ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, MediaTypeNames.Application.ProblemJson)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests, MediaTypeNames.Application.ProblemJson)]
     public async Task<ActionResult<UserResponse>> GetCurrentUser(CancellationToken cancellationToken)
     {
         var response = await authService.GetCurrentUserAsync(User.GetUserId(), cancellationToken);

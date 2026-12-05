@@ -3,6 +3,8 @@ using Labnote.Api.Common.Csrf;
 using Labnote.Api.Common.ExceptionHandling;
 using Labnote.Api.Common.Mvc;
 using Labnote.Api.Common.OpenApi;
+using Labnote.Api.Common.RateLimiting;
+using Labnote.Tasks.Api.RateLimiting;
 using Labnote.Tasks.Application;
 using Labnote.Tasks.Infrastructure;
 
@@ -13,6 +15,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddResearchTaskFeature();
 builder.Services.AddResearchTaskInfrastructure(builder.Configuration);
 builder.Services.AddJwtBearerAuthentication(builder.Configuration);
+builder.Services.AddRateLimiting(builder.Configuration, RateLimitPolicy.PerUser(RateLimitPolicies.Tasks));
 
 builder.Services.AddApiControllers();
 builder.Services.AddProblemDetailsHandling();
@@ -32,6 +35,10 @@ app.UseHttpsRedirection();
 app.UseCsrfProtection();
 app.UseAuthentication();
 app.UseAuthorization();
+
+// After authentication, so per-user policies count by the validated user id, and after authorization,
+// so a request that is turned away for lacking a session does not use up anyone's allowance.
+app.UseRateLimiter();
 
 app.MapControllers();
 

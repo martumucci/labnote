@@ -1,9 +1,11 @@
 using System.Net.Mime;
 using Labnote.Api.Common.Authentication;
+using Labnote.Tasks.Api.RateLimiting;
 using Labnote.Tasks.Application.Features.ResearchTasks;
 using Labnote.Tasks.Application.Features.ResearchTasks.Dtos;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Labnote.Tasks.Api.Controllers;
 
@@ -12,8 +14,11 @@ namespace Labnote.Tasks.Api.Controllers;
 [ApiController]
 [Route("api/tasks")]
 [Authorize]
+// One allowance per user for the whole controller: reads and writes count against the same limit.
+[EnableRateLimiting(RateLimitPolicies.Tasks)]
 [Tags("Research tasks")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, MediaTypeNames.Application.ProblemJson)]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests, MediaTypeNames.Application.ProblemJson)]
 public sealed class ResearchTasksController(IResearchTaskService taskService) : ControllerBase
 {
     [EndpointSummary("Lists the current user's research tasks, newest first.")]

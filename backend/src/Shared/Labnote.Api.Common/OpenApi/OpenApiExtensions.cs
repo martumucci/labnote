@@ -3,6 +3,7 @@ using Labnote.Api.Common.Csrf;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Net.Http.Headers;
 using Microsoft.OpenApi;
 
 namespace Labnote.Api.Common.OpenApi;
@@ -11,6 +12,7 @@ public static class OpenApiExtensions
 {
     private const string SessionScheme = "SessionCookie";
     private const string DocumentPath = "/openapi/v1.json";
+    private const string TooManyRequests = "429";
 
     private const string CsrfHeaderNote =
         $"Every POST, PUT, PATCH and DELETE request must carry the header `{CsrfProtection.HeaderName}: " +
@@ -73,6 +75,19 @@ public static class OpenApiExtensions
                     {
                         [new OpenApiSecuritySchemeReference(SessionScheme, context.Document)] = [],
                     });
+                }
+
+                // A rate limited endpoint says when to come back.
+                if (operation.Responses is { } responses
+                    && responses.TryGetValue(TooManyRequests, out var response)
+                    && response is OpenApiResponse tooManyRequests)
+                {
+                    tooManyRequests.Headers ??= new Dictionary<string, IOpenApiHeader>();
+                    tooManyRequests.Headers[HeaderNames.RetryAfter] = new OpenApiHeader
+                    {
+                        Description = "Seconds after which the request is certain to be accepted again.",
+                        Schema = new OpenApiSchema { Type = JsonSchemaType.Integer },
+                    };
                 }
 
                 return Task.CompletedTask;

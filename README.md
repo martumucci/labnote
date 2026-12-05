@@ -87,6 +87,7 @@ cd frontend && npm test
 
 - **Session.** Logging in sets an `HttpOnly`, `Secure`, `SameSite=Strict` cookie that holds the access token. Scripts never see the token, and every tab of the browser shares the session. On startup the frontend asks the API who is signed in.
 - **CSRF.** The APIs refuse any request that changes state unless it carries the header `X-Labnote-Request: 1`, which only the application's own pages can add.
+- **Rate limiting.** Each API caps how often its endpoints may be called within a sliding window: registering and signing in are counted per IP address, everything behind a session per user. The limits are in each API's `appsettings.json` under `RateLimiting`; a request over its limit is answered with 429 and a `Retry-After` header.
 - **Errors.** Both APIs answer every failure as RFC 9457 problem details; validation failures list their messages per field, and the frontend shows them under the matching inputs.
 - **Validation.** The backend is the authority. The frontend applies the same rules first, so most mistakes are reported while typing.
 - **Task state.** Tasks live only in memory, in a store that exists for as long as the tasks page does. PostgreSQL is the source of truth; nothing about tasks or the session's token is kept in browser storage.
@@ -95,6 +96,7 @@ cd frontend && npm test
 
 ## Known limitations
 
+- Rate limits are counted in memory, per API process: they start over when an API restarts and are not shared between instances. The client address is the connection's, never a forwarding header, so behind a reverse proxy every client would be counted as one.
 - The registration rules exist twice, in the backend and in the frontend, and have to be changed together.
 - The order of the cards within a board column is the order of the list; it cannot be rearranged, because tasks have no position of their own.
 - Dragging needs a pointer. With the keyboard, a task's status is changed through its edit form.
