@@ -1,18 +1,35 @@
 <Solution>
-  <Folder Name="/src/">
-    <Project Path="src/Labnote.Api.Common/Labnote.Api.Common.csproj" />
-    <Project Path="src/Labnote.Application/Labnote.Application.csproj" />
-    <Project Path="src/Labnote.Auth.Api/Labnote.Auth.Api.csproj" />
-    <Project Path="src/Labnote.Domain/Labnote.Domain.csproj" />
-    <Project Path="src/Labnote.Infrastructure/Labnote.Infrastructure.csproj" />
-    <Project Path="src/Labnote.Tasks.Api/Labnote.Tasks.Api.csproj" />
+  <Folder Name="/src/" />
+  <Folder Name="/src/Auth/">
+    <Project Path="src/Auth/Labnote.Auth.Api/Labnote.Auth.Api.csproj" />
+    <Project Path="src/Auth/Labnote.Auth.Application/Labnote.Auth.Application.csproj" />
+    <Project Path="src/Auth/Labnote.Auth.Domain/Labnote.Auth.Domain.csproj" />
+    <Project Path="src/Auth/Labnote.Auth.Infrastructure/Labnote.Auth.Infrastructure.csproj" />
   </Folder>
-  <Folder Name="/tests/">
-    <Project Path="tests/Labnote.Api.Common.UnitTests/Labnote.Api.Common.UnitTests.csproj" />
-    <Project Path="tests/Labnote.Application.UnitTests/Labnote.Application.UnitTests.csproj" />
-    <Project Path="tests/Labnote.Auth.Api.UnitTests/Labnote.Auth.Api.UnitTests.csproj" />
-    <Project Path="tests/Labnote.Domain.UnitTests/Labnote.Domain.UnitTests.csproj" />
-    <Project Path="tests/Labnote.Infrastructure.UnitTests/Labnote.Infrastructure.UnitTests.csproj" />
-    <Project Path="tests/Labnote.Tasks.Api.UnitTests/Labnote.Tasks.Api.UnitTests.csproj" />
+  <Folder Name="/src/Shared/">
+    <Project Path="src/Shared/Labnote.Api.Common/Labnote.Api.Common.csproj" />
+    <Project Path="src/Shared/Labnote.Jwt/Labnote.Jwt.csproj" />
+    <Project Path="src/Shared/Labnote.SharedKernel/Labnote.SharedKernel.csproj" />
+  </Folder>
+  <Folder Name="/src/Tasks/">
+    <Project Path="src/Tasks/Labnote.Tasks.Api/Labnote.Tasks.Api.csproj" />
+    <Project Path="src/Tasks/Labnote.Tasks.Application/Labnote.Tasks.Application.csproj" />
+    <Project Path="src/Tasks/Labnote.Tasks.Domain/Labnote.Tasks.Domain.csproj" />
+    <Project Path="src/Tasks/Labnote.Tasks.Infrastructure/Labnote.Tasks.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/" />
+  <Folder Name="/tests/Auth/">
+    <Project Path="tests/Auth/Labnote.Auth.Api.UnitTests/Labnote.Auth.Api.UnitTests.csproj" />
+    <Project Path="tests/Auth/Labnote.Auth.Application.UnitTests/Labnote.Auth.Application.UnitTests.csproj" />
+    <Project Path="tests/Auth/Labnote.Auth.Infrastructure.UnitTests/Labnote.Auth.Infrastructure.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Shared/">
+    <Project Path="tests/Shared/Labnote.Api.Common.UnitTests/Labnote.Api.Common.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Tasks/">
+    <Project Path="tests/Tasks/Labnote.Tasks.Api.UnitTests/Labnote.Tasks.Api.UnitTests.csproj" />
+    <Project Path="tests/Tasks/Labnote.Tasks.Application.UnitTests/Labnote.Tasks.Application.UnitTests.csproj" />
+    <Project Path="tests/Tasks/Labnote.Tasks.Domain.UnitTests/Labnote.Tasks.Domain.UnitTests.csproj" />
+    <Project Path="tests/Tasks/Labnote.Tasks.Infrastructure.UnitTests/Labnote.Tasks.Infrastructure.UnitTests.csproj" />
   </Folder>
 </Solution>

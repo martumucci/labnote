@@ -10,15 +10,23 @@ A research task manager: sign up, sign in, and keep your research tasks in a lis
 ```
 backend/
   src/
-    Labnote.Domain            entities and their rules
-    Labnote.Application       use cases, DTOs, validators
-    Labnote.Infrastructure    EF Core, Identity, JWT
-    Labnote.Api.Common        what both APIs share: authentication, CSRF, errors, OpenAPI
-    Labnote.Auth.Api          /api/auth   (register, login, logout, current user)
-    Labnote.Tasks.Api         /api/tasks  (CRUD on the signed-in user's tasks)
-  tests/                      unit tests, one project per source project
-frontend/                     the Angular application (see frontend/README.md)
-compose.yaml                  PostgreSQL for development
+    Auth/
+      Labnote.Auth.Api              /api/auth   (register, login, logout, current user)
+      Labnote.Auth.Application      its use cases, DTOs, validators
+      Labnote.Auth.Domain           users and the password policy
+      Labnote.Auth.Infrastructure   EF Core, Identity, token generation
+    Tasks/
+      Labnote.Tasks.Api             /api/tasks  (CRUD on the signed-in user's tasks)
+      Labnote.Tasks.Application     its use cases, DTOs, validators
+      Labnote.Tasks.Domain          the research task and its rules
+      Labnote.Tasks.Infrastructure  EF Core
+    Shared/
+      Labnote.Api.Common            what both APIs share: authentication, CSRF, errors, OpenAPI
+      Labnote.Jwt                   the JWT settings the Auth API signs with and both APIs validate against
+      Labnote.SharedKernel          the exceptions and validation helpers both applications use
+  tests/                            unit tests in the same three folders, each project named after the one it covers
+frontend/                           the Angular application (see frontend/README.md)
+compose.yaml                        PostgreSQL for development
 ```
 
 ## Running it locally
@@ -34,7 +42,7 @@ You need the .NET 10 SDK, Node.js 22.22 or later, and Docker.
 2. **Signing key.** Both APIs read the JWT signing key from user secrets. They share one secrets store, so set it once (any value of at least 32 characters):
 
    ```bash
-   cd backend/src/Labnote.Auth.Api
+   cd backend/src/Auth/Labnote.Auth.Api
    dotnet user-secrets set "Jwt:SigningKey" "<at least 32 characters>"
    ```
 
@@ -43,14 +51,17 @@ You need the .NET 10 SDK, Node.js 22.22 or later, and Docker.
    ```bash
    cd backend
    dotnet tool restore
-   dotnet ef database update --project src/Labnote.Infrastructure --startup-project src/Labnote.Auth.Api
+   dotnet ef database update --project src/Auth/Labnote.Auth.Infrastructure --startup-project src/Auth/Labnote.Auth.Api
+   dotnet ef database update --project src/Tasks/Labnote.Tasks.Infrastructure --startup-project src/Tasks/Labnote.Tasks.Api
    ```
+
+   Each API has its own migrations. Run the Auth API's first: tasks have a foreign key to its users table.
 
 4. **APIs**, each in its own terminal:
 
    ```bash
-   dotnet run --project backend/src/Labnote.Auth.Api     # http://localhost:5165
-   dotnet run --project backend/src/Labnote.Tasks.Api    # http://localhost:5035
+   dotnet run --project backend/src/Auth/Labnote.Auth.Api      # http://localhost:5165
+   dotnet run --project backend/src/Tasks/Labnote.Tasks.Api    # http://localhost:5035
    ```
 
    In development each serves Swagger UI at `/swagger`.
