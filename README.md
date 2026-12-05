@@ -2,6 +2,10 @@
 
 Labnote is a research task manager designed to help researchers organize their activities, track progress and manage deadlines in a centralized workspace.
 
+## User Story
+
+> As a researcher, I want to organize and track my research activities in a centralized workspace so that I can manage deadlines, monitor my progress, and keep track of pending work throughout the research process.
+
 ## Getting Started
 
 **Requirements:** Docker with Docker Compose v2, and Bash (macOS, Linux or Windows with WSL or Git Bash).
