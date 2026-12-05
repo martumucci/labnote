@@ -1,46 +1,127 @@
-# Labnote frontend
+# Labnote — Frontend
 
-The Angular application. How to run the whole project is in the [repository README](../README.md).
+The Labnote frontend is a single-page application built with Angular, providing a responsive workspace for managing research tasks through list and Kanban views.
 
-## Commands
+## Technology Stack
+
+- Angular 22
+- TypeScript
+- NgRx SignalStore
+- RxJS
+- Tailwind CSS 4
+- Angular CDK
+
+## Architecture
+
+The application follows a feature-based architecture, separating authentication, task management and shared components.
+
+The implementation uses:
+
+- Standalone components.
+- Angular signals and computed state.
+- OnPush change detection.
+- Typed reactive forms.
+- Functional route guards and HTTP interceptors.
+- Reusable UI components.
+
+HTTP services are responsible for API communication, stores manage application state and coordinate operations, and components handle presentation and user interaction.
+
+## State Management
+
+NgRx SignalStore manages authentication and task state.
+
+The authentication store is available throughout the application, while the task store is scoped to the workspace.
+
+Both the list and Kanban views consume the same task store, avoiding duplicated state and unnecessary API requests when switching between views.
+
+PostgreSQL remains the source of truth. Task data is kept in memory rather than persisted in browser storage.
+
+## Authentication
+
+Authentication relies on the HttpOnly session cookie issued by the Auth API.
+
+The frontend does not read, store or manually attach JWT access tokens. The browser manages the cookie automatically.
+
+On application startup, the authentication store requests the current user to restore the session.
+
+Protected routes require an authenticated session. HTTP interceptors handle authentication failures and attach the CSRF header to every API request; the APIs require it on state-changing ones.
+
+## Task Management
+
+The workspace provides two complementary views:
+
+- **List:** research tasks displayed with their properties and available actions.
+- **Kanban:** research tasks grouped by status, with drag-and-drop interactions.
+
+Both views share the same forms and task management operations.
+
+### Optimistic Updates
+
+Moving a task between Kanban columns updates the local state immediately while the API request runs in the background.
+
+If the request fails, the previous state is restored.
+
+This provides a responsive user experience without compromising consistency with the backend.
+
+### Cross-Tab Synchronization
+
+Browser tabs share the authentication session through cookies.
+
+Task changes are synchronized through per-user invalidation markers stored in `localStorage` and browser storage events.
+
+Visible tabs refresh their task list when a change is detected. Background tabs refresh when they become visible again.
+
+Neither task records nor authentication tokens are stored in `localStorage`.
+
+## Forms and Validation
+
+Task and authentication forms use typed reactive forms with client-side validation and field-level feedback.
+
+Backend validation errors are mapped to the corresponding form fields.
+
+The backend remains the authority for validation and domain rules.
+
+## API Communication
+
+The frontend uses relative API URLs:
+
+- `/api/auth`
+- `/api/tasks`
+
+During local development, the Angular development server proxies requests to the corresponding APIs.
+
+In Docker, Nginx serves the compiled application and acts as a reverse proxy, keeping the frontend and both APIs under the same origin.
+
+## Running Locally
+
+From the frontend directory:
 
 ```bash
-npm start        # development server on http://localhost:4200, proxying /api to the two APIs
-npm run build    # production build into dist/
-npm test         # unit tests (Vitest)
+npm ci
+npm start
 ```
 
-Node.js 22.22 or later is required.
+The application is available at http://localhost:4200.
 
-## Structure
+Both backend APIs must be running. See the [local development guide](../docs/development.md) for complete setup instructions.
 
-```
-src/app/
-  core/                       what the whole application relies on
-    auth/                     session store, HTTP service, route guard, interceptors
-    http/                     problem details -> the error shape the UI shows
-    layout/                   the frame of the signed-in pages
-  features/
-    auth/                     sign-in and registration pages
-    research-tasks/           the workspace: list and board views, task form, store
-    account/                  who is signed in, and signing out
-  shared/
-    forms/                    choosing the message to show under a field
-    ui/                       modal, confirmation dialog, expandable text, logo, password toggle
+## Production Build
+
+```bash
+npm run build
 ```
 
-## Conventions
+The Docker configuration uses a multi-stage build. Node.js compiles the application, and Nginx serves the resulting static files without requiring a Node.js runtime.
 
-- Standalone components with `OnPush` change detection, signal inputs and outputs, and the built-in control flow.
-- **Services** only talk HTTP. **Stores** (NgRx SignalStore, with `rxMethod` for requests) hold the state. **Components** render it; the ones under `shared/ui`, and the task list, board and form, take inputs and emit outputs without knowing about any store.
-- Feature routes are lazy-loaded. The tasks store is provided by the workspace page, so it is created and destroyed with it and shared by the list and board views.
-- Styling is Tailwind utilities, in `rem`. The few classes shared across pages (`btn-*`, `form-*`, the tooltip) are in `src/styles.css`.
+## Known Limitations
 
-## Where state lives
+- Task ordering within Kanban columns is not independently configurable.
+- Concurrent task modifications follow the backend's last-write-wins behavior.
+- Keyboard users change task status through the edit form rather than drag and drop.
+- Automated frontend test coverage is limited to the existing root component smoke test.
 
-| Where            | What                                                                               |
-| ---------------- | ---------------------------------------------------------------------------------- |
-| Session cookie   | The access token. Set and deleted by the Auth API; scripts cannot read it.         |
-| SignalStore      | The signed-in user; tasks, loading and error state, and the open dialog.           |
-| `sessionStorage` | When this tab's session ends, so it can notice on time after a reload.             |
-| `localStorage`   | The preferred task view, and the marks that tell other tabs something has changed. |
+## Documentation
+
+- [Main README](../README.md)
+- [Auth API](../backend/src/Auth/README.md)
+- [Tasks API](../backend/src/Tasks/README.md)

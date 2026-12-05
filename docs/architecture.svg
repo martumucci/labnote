@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 870 320" width="870" height="320" role="img" aria-labelledby="title desc" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title id="title">Labnote architecture</title>
+  <desc id="desc">The browser reaches Nginx over HTTPS on port 8443 and Adminer over HTTP on port 8081. Nginx serves the Angular application and forwards /api/auth to the Auth API and /api/tasks to the Tasks API. Both APIs and Adminer use the same PostgreSQL database. Everything except the browser runs inside the Docker network.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <rect width="870" height="320" rx="10" fill="#ffffff"/>
+
+  <!-- Docker network -->
+  <rect x="250" y="24" width="600" height="272" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-dasharray="6 5"/>
+  <text x="266" y="46" font-size="12" fill="#64748b" letter-spacing="0.5">DOCKER NETWORK</text>
+
+  <!-- connections -->
+  <g fill="none" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)">
+    <path d="M130 140 L278 104"/>
+    <path d="M130 170 L278 226"/>
+    <path d="M450 88 L558 78"/>
+    <path d="M450 112 L558 152"/>
+    <path d="M670 78 L728 124"/>
+    <path d="M670 158 L728 158"/>
+    <path d="M450 232 L728 190"/>
+  </g>
+
+  <!-- connection labels -->
+  <g font-size="11" fill="#334155" text-anchor="middle">
+    <text x="186" y="108">HTTPS :8443</text>
+    <text x="186" y="218">HTTP :8081</text>
+    <text x="504" y="70">/api/auth</text>
+    <text x="486" y="150">/api/tasks</text>
+  </g>
+
+  <!-- nodes -->
+  <g stroke="#334155" stroke-width="1.5" fill="#ffffff">
+    <rect x="20" y="126" width="110" height="56" rx="28"/>
+    <rect x="280" y="68" width="170" height="64" rx="8"/>
+    <rect x="560" y="54" width="110" height="48" rx="8"/>
+    <rect x="560" y="134" width="110" height="48" rx="8"/>
+    <rect x="280" y="208" width="170" height="48" rx="8"/>
+    <!-- database cylinder -->
+    <path d="M730 132 v52 a50 13 0 0 0 100 0 v-52" fill="#eff6ff"/>
+    <ellipse cx="780" cy="132" rx="50" ry="13" fill="#eff6ff"/>
+  </g>
+
+  <g font-size="14" fill="#0f172a" text-anchor="middle">
+    <text x="75" y="159">Browser</text>
+    <text x="365" y="96" font-weight="600">Nginx</text>
+    <text x="365" y="116" font-size="11" fill="#475569">Angular app + reverse proxy</text>
+    <text x="615" y="83">Auth API</text>
+    <text x="615" y="163">Tasks API</text>
+    <text x="365" y="237">Adminer</text>
+    <text x="780" y="171">PostgreSQL</text>
+  </g>
+</svg>
