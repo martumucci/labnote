@@ -1,5 +1,5 @@
-// The Tasks API's contracts (backend: Labnote.Application/Features/ResearchTasks/Dtos and
-// Labnote.Domain/Enums). Enums travel as their names.
+// The Tasks API's contracts (backend: Labnote.Tasks.Application/Features/ResearchTasks/Dtos and
+// Labnote.Tasks.Domain/Enums). Enums travel as their names.
 
 export const RESEARCH_TASK_STATUSES = ['Pending', 'InProgress', 'Completed'] as const;
 export type ResearchTaskStatus = (typeof RESEARCH_TASK_STATUSES)[number];

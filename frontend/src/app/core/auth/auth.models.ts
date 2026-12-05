@@ -1,4 +1,4 @@
-// The Auth API's contracts (backend: Labnote.Application/Features/Authentication/Dtos).
+// The Auth API's contracts (backend: Labnote.Auth.Application/Features/Authentication/Dtos).
 
 export interface LoginRequest {
   email: string;
